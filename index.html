@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kinetix Coach — Kişisel Yaşam & Keşif</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      max-width: 100vw;
+      overflow-x: hidden;
+      background-color: #0b0f17;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: linear-gradient(180deg, rgba(22, 30, 46, 0.92) 0%, rgba(15, 21, 34, 0.96) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .swipe-card {
+      touch-action: pan-y;
+      user-select: none;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .swipe-card.dragging {
+      transition: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div id="root" class="flex-1 flex flex-col w-full max-w-full overflow-x-hidden"></div>
+
+  <script>
+    const STORAGE_KEY = "kinetix_onboarding_prototype_v1";
+
+    const GOAL_CARDS = [
+      { id: "lose_weight", title: "Kilo Vermek", sub: "Sürdürülebilir kalori dengesiyle kilo azaltma", badge: "Denge" },
+      { id: "build_muscle", title: "Kas Geliştirmek", sub: "Protein odaklı beslenme ve direnç antrenmanı", badge: "Güç" },
+      { id: "fat_loss", title: "Yağ Oranını Azaltmak", sub: "Kas kütlesini koruyarak bölgesel/genel incelme", badge: "Form" },
+      { id: "gain_weight", title: "Kilo Almak", sub: "Sağlıklı ve kaliteli kalori artışıyla hacim", badge: "Hacim" },
+      { id: "maintain", title: "Formunu Korumak", sub: "Mevcut dengeyi ve enerjik rutini sürdürme", badge: "Sabit" },
+      { id: "endurance", title: "Kondisyon Artırmak", sub: "Nefes, dayanıklılık ve tempolu hareket kapasitesi", badge: "Kardiyo" },
+      { id: "healthy_life", title: "Daha Sağlıklı Yaşamak", sub: "Uyku, hareket, beslenme ve günlük alışkanlıklar", badge: "Yaşam" }
+    ];
+
+    const DISCOVERY_DECK = [
+      {
+        id: "d_avocado_bowl",
+        category: "Yemekler",
+        title: "Avokadolu Yumurta & Tam Tahıl Kase",
+        meta: "Kahvaltı / Ana • ~440 kcal (tahmini)",
+        tag: "Hızlı • 12 dk",
+        img: "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=900&q=80",
+        accent: "from-emerald-900/90 via-slate-900/80 to-slate-950",
+        detail: "İki haşlanmış/poşe yumurta, ezilmiş avokado, limon ve tam buğday dilimi. Sabah tokluğu ve sağlıklı yağ dengesi sunar."
+      },
+      {
+        id: "d_med_chicken",
+        category: "Ana Yemekler",
+        title: "Akdeniz Usulü Izgara Tavuk & Kinoa",
+        meta: "Ana Yemek • ~560 kcal (tahmini)",
+        tag: "Yüksek Protein",
+        img: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80",
+        accent: "from-teal-900/90 via-slate-900/80 to-slate-950",
+        detail: "Zeytinyağı ve kekikle marine tavuk, kinoa, salatalık ve domates. Antrenman sonrası toparlanma için dengeli tabak."
+      },
+      {
+        id: "d_berries_yogurt",
+        category: "Atıştırmalıklar",
+        title: "Orman Meyveli Yoğurt & Chia Kasesi",
+        meta: "Ara Öğün / Tatlı Alternatifi • ~260 kcal (tahmini)",
+        tag: "Tatlı İsteğine İyi",
+        img: "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=80",
+        accent: "from-purple-900/90 via-slate-900/80 to-slate-950",
+        detail: "Süzme yoğurt veya kefir tabanı üzerine frambuaz, yaban mersini ve hafif çıtır doku."
+      },
+      {
+        id: "d_green_smoothie",
+        category: "Sebzeler ve Meyveler",
+        title: "Ispanak, Muz & Yeşil Elma Enerji Kasesi",
+        meta: "Meyve & Sebze • ~310 kcal (tahmini)",
+        tag: "Lif & Vitamin",
+        img: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80",
+        accent: "from-lime-900/90 via-slate-900/80 to-slate-950",
+        detail: "Taze yeşillikler ve meyvelerin birleşimi. Hafif öğün veya yoğun günlerde tazeleyici seçenek."
+      },
+      {
+        id: "d_salmon_plate",
+        category: "Protein Kaynakları",
+        title: "Fırında Somon & Kavrulmuş Sebze",
+        meta: "Protein Kaynağı • ~610 kcal (tahmini)",
+        tag: "Omega-3",
+        img: "https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=900&q=80",
+        accent: "from-orange-900/90 via-slate-900/80 to-slate-950",
+        detail: "Fırında pişmiş somon dilimi ve mevsim sebzeleri. Haftalık balık öğünü için ideal."
+      },
+      {
+        id: "d_strength_training",
+        category: "Egzersiz Türleri",
+        title: "Direnç & Kuvvet Antrenmanı",
+        meta: "Kas Gelişimi & Form • 35–45 dk",
+        tag: "Güç Odağı",
+        img: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=80",
+        accent: "from-amber-900/90 via-slate-900/80 to-slate-950",
+        detail: "Temel itiş, çekiş ve bacak hareketleriyle kas kütlesini ve metabolik dayanıklılığı destekler."
+      },
+      {
+        id: "d_outdoor_run",
+        category: "Spor Aktiviteleri",
+        title: "Açık Havada Tempolu Koşu / Yürüyüş",
+        meta: "Kondisyon & Zihin • 25–40 dk",
+        tag: "Dış Mekan",
+        img: "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=900&q=80",
+        accent: "from-sky-900/90 via-slate-900/80 to-slate-950",
+        detail: "Kardiyovasküler kondisyonu artırır, gün içi stresi azaltır ve ekstra ekipman gerektirmez."
+      },
+      {
+        id: "d_mobility_flow",
+        category: "Antrenman Ekipmanları",
+        title: "Mat Üzeri Mobilite & Esneme Akışı",
+        meta: "Toparlanma & Esneklik • 15–20 dk",
+        tag: "Eklemsel Rahatlık",
+        img: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=900&q=80",
+        accent: "from-indigo-900/90 via-slate-900/80 to-slate-950",
+        detail: "Uzun oturan veya ayakta çalışanlar için kalça, sırt ve omuz hareketliliğini açan akış."
+      }
+    ];
+
+    const MARKETS_BY_COUNTRY = {
+      TR: ["Migros", "BİM", "A101", "ŞOK", "CarrefourSA"],
+      DE: ["REWE", "EDEKA", "Lidl", "Aldi", "Kaufland"],
+      US: ["Whole Foods", "Trader Joe's", "Target", "Walmart"],
+      GB: ["Tesco", "Sainsbury's", "Waitrose", "Aldi UK"]
+    };
+
+    function initialState() {
+      return {
+        stage: "auth", // auth | onboarding | swipe | coach_ready
+        account: { name: "", email: "" },
+        onboardingStep: 0, // 0: Temel, 1: Hedefler, 2: Günlük Yaşam, 3: Beslenme, 4: Alışveriş
+        profile: {
+          age: 26,
+          heightCm: 180,
+          weightKg: 79,
+          targetWeightKg: 75,
+          gender: "Belirtmek istemiyorum",
+          country: "TR",
+          city: "",
+          language: "tr",
+          unitSystem: "metric",
+          goals: ["fat_loss", "endurance"],
+          activityLevel: "Orta hareketli",
+          workIntensity: "Orta yoğun",
+          workHours: "08:00 - 17:00",
+          sleepPattern: "7 - 7.5 saat",
+          dailyWalk: "6.000 - 8.000 adım",
+          sportHistory: "Dönemsel spor yaptım",
+          workoutPlace: "Ev", // Ev | Spor Salonu | Karışık
+          homeEquipment: ["Vücut ağırlığı", "Direnç bandı"],
+          gymEquipment: ["Serbest ağırlık & dambıl", "Kablo & makineler"],
+          favoriteFoods: "Izgara tavuk, yoğurtlu kaseler, zeytinyağlılar",
+          dislikedFoods: "Çok yağlı kızartmalar, aşırı şekerli tatlılar",
+          allergies: "Yok",
+          dietStyle: "Dengeli / Esnek",
+          prepMinutes: "15-25 dk",
+          mealsPerDay: 3,
+          foodBudget: "Orta bütçe",
+          cuisines: ["Türk", "Akdeniz"],
+          markets: ["Migros", "BİM"],
+          shoppingBudget: "Haftalık orta",
+          pantryBasics: "Yumurta, yulaf, zeytinyağı, pirinç/bulgur",
+          brandPref: "Kalite & fiyat dengesi"
+        },
+        swipeIndex: 0,
+        swipeChoices: {}, // id -> 'like' | 'dislike' | 'try'
+        selectedDetailCardId: null,
+        coachNote: ""
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return initialState();
+        const parsed = JSON.parse(raw);
+        const base = initialState();
+        return {
+          ...base,
+          ...parsed,
+          account: { ...base.account, ...(parsed.account || {}) },
+          profile: { ...base.profile, ...(parsed.profile || {}) },
+          swipeChoices: { ...base.swipeChoices, ...(parsed.swipeChoices || {}) }
+        };
+      } catch {
+        return initialState();
+      }
+    }
+
+    let state = loadState();
+    let dragStartX = 0;
+    let dragCurrentX = 0;
+    let isDragging = false;
+
+    function persist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function handleAuth(e) {
+      e.preventDefault();
+      const f = e.target;
+      const email = f.email.value.trim();
+      const nameInput = f.name ? f.name.value.trim() : "";
+      if (!email) return;
+
+      state.account = {
+        name: nameInput || state.account.name || email.split("@")[0],
+        email
+      };
+      state.stage = "onboarding";
+      state.onboardingStep = 0;
+      persist();
+      render();
+    }
+
+    function toggleArrayItem(arr, value) {
+      return arr.includes(value) ? arr.filter(x => x !== value) : [...arr, value];
+    }
+
+    function toggleGoal(goalId) {
+      state.profile.goals = toggleArrayItem(state.profile.goals, goalId);
+      persist();
+      render();
+    }
+
+    function toggleEquipment(listKey, item) {
+      state.profile[listKey] = toggleArrayItem(state.profile[listKey], item);
+      persist();
+      render();
+    }
+
+    function toggleCuisine(name) {
+      state.profile.cuisines = toggleArrayItem(state.profile.cuisines, name);
+      persist();
+      render();
+    }
+
+    function toggleMarket(name) {
+      state.profile.markets = toggleArrayItem(state.profile.markets, name);
+      persist();
+      render();
+    }
+
+    function saveStepAndNext(e) {
+      if (e) e.preventDefault();
+      const step = state.onboardingStep;
+      const form = document.getElementById("onboarding-form");
+
+      if (form) {
+        if (step === 0) {
+          state.profile.age = Number(form.age.value) || state.profile.age;
+          state.profile.heightCm = Number(form.heightCm.value) || state.profile.heightCm;
+          state.profile.weightKg = Number(form.weightKg.value) || state.profile.weightKg;
+          state.profile.targetWeightKg = Number(form.targetWeightKg.value) || state.profile.targetWeightKg;
+          state.profile.gender = form.gender.value;
+          const prevCountry = state.profile.country;
+          state.profile.country = form.country.value;
+          if (prevCountry !== state.profile.country) {
+            state.profile.markets = (MARKETS_BY_COUNTRY[state.profile.country] || []).slice(0, 2);
+          }
+          state.profile.city = form.city.value.trim();
+          state.profile.language = form.language.value;
+          state.profile.unitSystem = form.unitSystem.value;
+        } else if (step === 2) {
+          state.profile.activityLevel = form.activityLevel.value;
+          state.profile.workIntensity = form.workIntensity.value;
+          state.profile.workHours = form.workHours.value.trim();
+          state.profile.sleepPattern = form.sleepPattern.value.trim();
+          state.profile.dailyWalk = form.dailyWalk.value.trim();
+          state.profile.sportHistory = form.sportHistory.value;
+          state.profile.workoutPlace = form.workoutPlace.value;
+        } else if (step === 3) {
+          state.profile.favoriteFoods = form.favoriteFoods.value.trim();
+          state.profile.dislikedFoods = form.dislikedFoods.value.trim();
+          state.profile.allergies = form.allergies.value.trim() || "Yok";
+          state.profile.dietStyle = form.dietStyle.value;
+          state.profile.prepMinutes = form.prepMinutes.value;
+          state.profile.mealsPerDay = Number(form.mealsPerDay.value) || 3;
+          state.profile.foodBudget = form.foodBudget.value;
+        } else if (step === 4) {
+          state.profile.shoppingBudget = form.shoppingBudget.value;
+          state.profile.pantryBasics = form.pantryBasics.value.trim();
+          state.profile.brandPref = form.brandPref.value;
+        }
+      }
+
+      if (step < 4) {
+        state.onboardingStep = step + 1;
+        persist();
+        render();
+      } else {
+        state.stage = "swipe";
+        state.swipeIndex = 0;
+        persist();
+        render();
+      }
+    }
+
+    function handleSwipeDecision(cardId, decision) {
+      state.swipeChoices[cardId] = decision;
+      state.selectedDetailCardId = null;
+      if (state.swipeIndex < DISCOVERY_DECK.length - 1) {
+        state.swipeIndex += 1;
+      } else {
+        state.swipeIndex = DISCOVERY_DECK.length;
+      }
+      persist();
+      render();
+    }
+
+    function undoLastSwipe() {
+      if (state.swipeIndex > 0) {
+        state.swipeIndex -= 1;
+        const card = DISCOVERY_DECK[state.swipeIndex];
+        if (card) delete state.swipeChoices[card.id];
+        persist();
+        render();
+      }
+    }
+
+    function jumpToSwipeCard(idx) {
+      state.swipeIndex = idx;
+      state.selectedDetailCardId = null;
+      persist();
+      render();
+    }
+
+    function finishDiscoveryToCoach() {
+      state.stage = "coach_ready";
+      persist();
+      render();
+    }
+
+    function resetAll() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = initialState();
+      render();
+    }
+
+    // Dokunmatik & fare kaydırma desteği
+    function onPointerDown(e) {
+      const card = document.getElementById("active-swipe-card");
+      if (!card) return;
+      isDragging = true;
+      dragStartX = e.touches ? e.touches[0].clientX : e.clientX;
+      dragCurrentX = dragStartX;
+      card.classList.add("dragging");
+    }
+
+    function onPointerMove(e) {
+      if (!isDragging) return;
+      const card = document.getElementById("active-swipe-card");
+      if (!card) return;
+      dragCurrentX = e.touches ? e.touches[0].clientX : e.clientX;
+      const dx = dragCurrentX - dragStartX;
+      const rot = Math.max(-14, Math.min(14, dx * 0.04));
+      card.style.transform = `translateX(${dx}px) rotate(${rot}deg)`;
+    }
+
+    function onPointerUp(cardId) {
+      if (!isDragging) return;
+      isDragging = false;
+      const card = document.getElementById("active-swipe-card");
+      const dx = dragCurrentX - dragStartX;
+      dragStartX = 0;
+      dragCurrentX = 0;
+      if (card) {
+        card.classList.remove("dragging");
+        card.style.transform = "";
+      }
+      if (dx > 85) {
+        handleSwipeDecision(cardId, "like");
+      } else if (dx < -85) {
+        handleSwipeDecision(cardId, "dislike");
+      }
+    }
+
+    function renderTopBar() {
+      const stepLabels = ["Kayıt", "Tanıma", "Keşif", "Koç Özeti"];
+      const activeIdx = state.stage === "auth" ? 0 : state.stage === "onboarding" ? 1 : state.stage === "swipe" ? 2 : 3;
+
+      return `
+        <header class="sticky top-0 z-30 w-full border-b border-slate-800/80 bg-[#0b0f17]/90 backdrop-blur-md">
+          <div class="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 font-bold text-sm border border-emerald-500/30">
+                K
+              </div>
+              <div class="truncate">
+                <span class="text-sm font-bold tracking-tight text-white">Kinetix Coach</span>
+                ${state.account.name ? `<span class="ml-2 text-xs text-slate-400">• ${state.account.name}</span>` : ""}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${stepLabels.map((lbl, idx) => `
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-medium ${idx === activeIdx ? "bg-emerald-500 text-slate-950 font-semibold" : idx < activeIdx ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-800/80 text-slate-500"}">${lbl}</span>
+              `).join("")}
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderAuth() {
+      return `
+        <main class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-8">
+          <div class="glass-card rounded-3xl p-6 sm:p-7 shadow-2xl">
+            <div class="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-3 py-1 text-[11px] font-medium text-emerald-300">
+              Önce seni tanıyayım
+            </div>
+            <h1 class="mt-4 text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight">
+              Sana özel beslenme ve hareket ritmini kuralım.
+            </h1>
+            <p class="mt-2.5 text-sm text-slate-400 leading-relaxed">
+              Hazır şablonlar yok. Yaşantını, damak tadını, ekipmanını ve bütçeni öğrenip planını seninle birlikte şekillendiren dijital yaşam koçun.
+            </p>
+
+            <form onsubmit="handleAuth(event)" class="mt-6 space-y-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">Sana nasıl hitap edelim?</label>
+                <input
+                  name="name"
+                  type="text"
+                  value="${state.account.name}"
+                  placeholder="Adın veya takma adın"
+                  class="w-full rounded-2xl border border-slate-700/90 bg-[#0b0f17] px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">E-posta adresin</label>
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  value="${state.account.email}"
+                  placeholder="ornek@alanadi.com"
+                  class="w-full rounded-2xl border border-slate-700/90 bg-[#0b0f17] px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-400"
+                />
+              </div>
+              <button
+                type="submit"
+                class="w-full min-h-[48px] rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-emerald-400 active:scale-[0.99] transition"
+              >
+                Koç Tanıma Sürecine Başla →
+              </button>
+            </form>
+          </div>
+        </main>
+      `;
+    }
+
+    function renderOnboarding() {
+      const p = state.profile;
+      const step = state.onboardingStep;
+      const titles = [
+        { k: "1 / 5 • Temel Bilgiler", t: "Seni kısaca tanıyalım", s: "Bölge, dil ve fiziksel başlangıç noktan." },
+        { k: "2 / 5 • Hedeflerin", t: "Neye odaklanmak istiyorsun?", s: "Birden fazla hedef seçebilirsin." },
+        { k: "3 / 5 • Günlük Yaşam", t: "Günün nasıl geçiyor?", s: "Çalışma, uyku ve spor düzenine göre uyarlayalım." },
+        { k: "4 / 5 • Beslenme Tercihleri", t: "Damak tadın ve mutfağın", s: "Sevdiğin, sevmediğin ve bütçene uyan öğünler için." },
+        { k: "5 / 5 • Alışveriş Alışkanlıkları", t: "Market ve mutfak düzenin", s: "Ülkene göre marketler ve akıllı liste temeli." }
+      ][step];
+
+      let fieldsHtml = "";
+
+      if (step === 0) {
+        fieldsHtml = `
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Yaş</label>
+              <input name="age" type="number" min="13" max="100" value="${p.age}" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Cinsiyet (isteğe bağlı)</label>
+              <select name="gender" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400">
+                <option ${p.gender === "Belirtmek istemiyorum" ? "selected" : ""}>Belirtmek istemiyorum</option>
+                <option ${p.gender === "Kadın" ? "selected" : ""}>Kadın</option>
+                <option ${p.gender === "Erkek" ? "selected" : ""}>Erkek</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Boy (cm)</label>
+              <input name="heightCm" type="number" min="110" max="240" value="${p.heightCm}" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Mevcut Kilo (kg)</label>
+              <input name="weightKg" type="number" step="0.1" value="${p.weightKg}" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Hedef Kilo (kg)</label>
+              <input name="targetWeightKg" type="number" step="0.1" value="${p.targetWeightKg}" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Ülke</label>
+              <select name="country" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400">
+                <option value="TR" ${p.country === "TR" ? "selected" : ""}>Türkiye (TRY)</option>
+                <option value="DE" ${p.country === "DE" ? "selected" : ""}>Almanya (EUR)</option>
+                <option value="US" ${p.country === "US" ? "selected" : ""}>ABD (USD)</option>
+                <option value="GB" ${p.country === "GB" ? "selected" : ""}>İngiltere (GBP)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Şehir</label>
+              <input name="city" type="text" value="${p.city}" placeholder="Örn: İstanbul / Karlsruhe" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Dil</label>
+              <select name="language" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400">
+                <option value="tr" ${p.language === "tr" ? "selected" : ""}>Türkçe</option>
+                <option value="de" ${p.language === "de" ? "selected" : ""}>Deutsch</option>
+                <option value="en" ${p.language === "en" ? "selected" : ""}>English</option>
+              </select>
+            </div>
+            <div class="col-span-2">
+              <label class="block text-xs text-slate-400 mb-1">Ölçü Birimi</label>
+              <select name="unitSystem" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400">
+                <option value="metric" ${p.unitSystem === "metric" ? "selected" : ""}>Metrik (kg, cm, ml)</option>
+                <option value="imperial" ${p.unitSystem === "imperial" ? "selected" : ""}>İmparatorluk (lb, ft/in, oz)</option>
+              </select>
+            </div>
+          </div>
+        `;
+      } else if (step === 1) {
+        fieldsHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${GOAL_CARDS.map(g => {
+              const active = p.goals.includes(g.id);
+              return `
+                <button
+                  type="button"
+                  onclick="toggleGoal('${g.id}')"
+                  class="flex flex-col items-start rounded-2xl border p-3.5 text-left transition ${active ? "border-emerald-400 bg-emerald-500/15" : "border-slate-800 bg-[#0b0f17] hover:border-slate-700"}"
+                >
+                  <div class="flex w-full items-center justify-between gap-2">
+                    <span class="text-sm font-semibold text-white">${g.title}</span>
+                    <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold ${active ? "bg-emerald-400 text-slate-950" : "bg-slate-800 text-slate-400"}">${active ? "Seçildi" : g.badge}</span>
+                  </div>
+                  <span class="mt-1 text-xs text-slate-400 leading-snug">${g.sub}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+      } else if (step === 2) {
+        const isHome = p.workoutPlace === "Ev";
+        const isGym = p.workoutPlace === "Spor Salonu";
+        fieldsHtml = `
+          <div class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Günlük Hareket</label>
+                <select name="activityLevel" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white">
+                  <option ${p.activityLevel === "Az hareketli" ? "selected" : ""}>Az hareketli</option>
+                  <option ${p.activityLevel === "Orta hareketli" ? "selected" : ""}>Orta hareketli</option>
+                  <option ${p.activityLevel === "Çok hareketli" ? "selected" : ""}>Çok hareketli</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">İş Yoğunluğu</label>
+                <select name="workIntensity" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white">
+                  <option ${p.workIntensity === "Masa başı / hafif" ? "selected" : ""}>Masa başı / hafif</option>
+                  <option ${p.workIntensity === "Orta yoğun" ? "selected" : ""}>Orta yoğun</option>
+                  <option ${p.workIntensity === "Fiziksel / ayakta" ? "selected" : ""}>Fiziksel / ayakta</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Çalışma Saatleri</label>
+                <input name="workHours" value="${p.workHours}" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Uyku Düzeni</label>
+                <input name="sleepPattern" value="${p.sleepPattern}" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Günlük Yürüyüş</label>
+                <input name="dailyWalk" value="${p.dailyWalk}" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Spor Geçmişi</label>
+                <select name="sportHistory" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white">
+                  <option ${p.sportHistory === "Yeni başlıyorum" ? "selected" : ""}>Yeni başlıyorum</option>
+                  <option ${p.sportHistory === "Dönemsel spor yaptım" ? "selected" : ""}>Dönemsel spor yaptım</option>
+                  <option ${p.sportHistory === "Düzenli antrenman yapıyorum" ? "selected" : ""}>Düzenli antrenman yapıyorum</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Nerede çalışmayı tercih ediyorsun?</label>
+              <select name="workoutPlace" onchange="state.profile.workoutPlace=this.value; persist(); render();" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3.5 py-2.5 text-sm text-white">
+                <option value="Ev" ${isHome ? "selected" : ""}>Ev</option>
+                <option value="Spor Salonu" ${isGym ? "selected" : ""}>Spor Salonu</option>
+                <option value="Karışık" ${p.workoutPlace === "Karışık" ? "selected" : ""}>Ev + Spor Salonu (Karışık)</option>
+              </select>
+            </div>
+
+            ${(isHome || p.workoutPlace === "Karışık") ? `
+              <div class="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-3.5">
+                <div class="text-xs font-semibold text-emerald-300 mb-2">Ev Ekipmanların (Salon makinesi sorulmaz)</div>
+                <div class="flex flex-wrap gap-2">
+                  ${["Vücut ağırlığı", "Direnç bandı", "Ev dambılları", "Mat / Kettlebell"].map(eq => {
+                    const sel = p.homeEquipment.includes(eq);
+                    return `<button type="button" onclick="toggleEquipment('homeEquipment', '${eq}')" class="rounded-xl px-3 py-1.5 text-xs font-medium border ${sel ? "bg-emerald-500 text-slate-950 border-emerald-400" : "bg-[#0b0f17] text-slate-300 border-slate-700"}">${eq}</button>`;
+                  }).join("")}
+                </div>
+              </div>
+            ` : ""}
+
+            ${(isGym || p.workoutPlace === "Karışık") ? `
+              <div class="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-3.5">
+                <div class="text-xs font-semibold text-amber-300 mb-2">Spor Salonu Ekipmanların</div>
+                <div class="flex flex-wrap gap-2">
+                  ${["Serbest ağırlık & dambıl", "Kablo & makineler", "Kardiyo alanı"].map(eq => {
+                    const sel = p.gymEquipment.includes(eq);
+                    return `<button type="button" onclick="toggleEquipment('gymEquipment', '${eq}')" class="rounded-xl px-3 py-1.5 text-xs font-medium border ${sel ? "bg-amber-400 text-slate-950 border-amber-300" : "bg-[#0b0f17] text-slate-300 border-slate-700"}">${eq}</button>`;
+                  }).join("")}
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      } else if (step === 3) {
+        fieldsHtml = `
+          <div class="space-y-3.5">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Sevdiğin yemekler</label>
+              <input name="favoriteFoods" value="${p.favoriteFoods}" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3.5 py-2.5 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Sevmediğin yiyecekler</label>
+              <input name="dislikedFoods" value="${p.dislikedFoods}" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3.5 py-2.5 text-sm text-white" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Alerji / İntolerans</label>
+                <input name="allergies" value="${p.allergies}" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Beslenme Biçimi</label>
+                <select name="dietStyle" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white">
+                  <option ${p.dietStyle === "Dengeli / Esnek" ? "selected" : ""}>Dengeli / Esnek</option>
+                  <option ${p.dietStyle === "Yüksek Proteinli" ? "selected" : ""}>Yüksek Proteinli</option>
+                  <option ${p.dietStyle === "Vejetaryen" ? "selected" : ""}>Vejetaryen</option>
+                  <option ${p.dietStyle === "Vegan" ? "selected" : ""}>Vegan</option>
+                  <option ${p.dietStyle === "Akdeniz" ? "selected" : ""}>Akdeniz</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Hazırlama Süresi</label>
+                <select name="prepMinutes" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white">
+                  <option ${p.prepMinutes === "10-15 dk (Hızlı)" ? "selected" : ""}>10-15 dk (Hızlı)</option>
+                  <option ${p.prepMinutes === "15-25 dk" ? "selected" : ""}>15-25 dk</option>
+                  <option ${p.prepMinutes === "30+ dk" ? "selected" : ""}>30+ dk</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Günlük Öğün Sayısı</label>
+                <select name="mealsPerDay" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white">
+                  <option value="2" ${Number(p.mealsPerDay) === 2 ? "selected" : ""}>2 Öğün</option>
+                  <option value="3" ${Number(p.mealsPerDay) === 3 ? "selected" : ""}>3 Öğün</option>
+                  <option value="4" ${Number(p.mealsPerDay) === 4 ? "selected" : ""}>4 Öğün</option>
+                  <option value="5" ${Number(p.mealsPerDay) === 5 ? "selected" : ""}>5 Öğün</option>
+                </select>
+              </div>
+              <div class="col-span-2">
+                <label class="block text-xs text-slate-400 mb-1">Yemek Bütçesi</label>
+                <select name="foodBudget" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white">
+                  <option ${p.foodBudget === "Ekonomik bütçe" ? "selected" : ""}>Ekonomik bütçe</option>
+                  <option ${p.foodBudget === "Orta bütçe" ? "selected" : ""}>Orta bütçe</option>
+                  <option ${p.foodBudget === "Esnek / premium" ? "selected" : ""}>Esnek / premium</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs text-slate-400 mb-2">Tercih edilen mutfaklar</div>
+              <div class="flex flex-wrap gap-2">
+                ${["Türk", "Akdeniz", "İtalyan", "Japon", "Meksika", "Asya"].map(c => {
+                  const sel = p.cuisines.includes(c);
+                  return `<button type="button" onclick="toggleCuisine('${c}')" class="rounded-xl px-3 py-1.5 text-xs font-medium border ${sel ? "bg-emerald-500 text-slate-950 border-emerald-400" : "bg-[#0b0f17] text-slate-300 border-slate-700"}">${c}</button>`;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        const countryMarkets = MARKETS_BY_COUNTRY[p.country] || MARKETS_BY_COUNTRY.TR;
+        fieldsHtml = `
+          <div class="space-y-4">
+            <div>
+              <div class="text-xs text-slate-400 mb-2">Sık alışveriş yaptığın marketler (${p.country})</div>
+              <div class="flex flex-wrap gap-2">
+                ${countryMarkets.map(mk => {
+                  const sel = p.markets.includes(mk);
+                  return `<button type="button" onclick="toggleMarket('${mk}')" class="rounded-xl px-3 py-1.5 text-xs font-medium border ${sel ? "bg-emerald-500 text-slate-950 border-emerald-400" : "bg-[#0b0f17] text-slate-300 border-slate-700"}">${mk}</button>`;
+                }).join("")}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Alışveriş Bütçe Tercihi</label>
+                <select name="shoppingBudget" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white">
+                  <option ${p.shoppingBudget === "Haftalık ekonomik" ? "selected" : ""}>Haftalık ekonomik</option>
+                  <option ${p.shoppingBudget === "Haftalık orta" ? "selected" : ""}>Haftalık orta</option>
+                  <option ${p.shoppingBudget === "Esnek bütçe" ? "selected" : ""}>Esnek bütçe</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Ürün Tercihi</label>
+                <select name="brandPref" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3 py-2.5 text-sm text-white">
+                  <option ${p.brandPref === "Ekonomik / kampanyalı" ? "selected" : ""}>Ekonomik / kampanyalı</option>
+                  <option ${p.brandPref === "Kalite & fiyat dengesi" ? "selected" : ""}>Kalite & fiyat dengesi</option>
+                  <option ${p.brandPref === "Organik / seçkin" ? "selected" : ""}>Organik / seçkin</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Evdeki temel malzemeler</label>
+              <input name="pantryBasics" value="${p.pantryBasics}" class="w-full rounded-xl border border-slate-700 bg-[#0b0f17] px-3.5 py-2.5 text-sm text-white" />
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <main class="mx-auto flex w-full max-w-xl flex-1 flex-col justify-between px-4 py-5">
+          <div>
+            <div class="mb-4">
+              <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+                <span class="font-semibold text-emerald-400">${titles.k}</span>
+                <span>${Math.round(((step + 1) / 5) * 100)}%</span>
+              </div>
+              <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div class="h-full bg-emerald-400 transition-all duration-300" style="width:${((step + 1) / 5) * 100}%"></div>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-3xl p-5 sm:p-6">
+              <h2 class="text-xl sm:text-2xl font-bold text-white">${titles.t}</h2>
+              <p class="mt-1 text-xs sm:text-sm text-slate-400">${titles.s}</p>
+
+              <form id="onboarding-form" onsubmit="saveStepAndNext(event)" class="mt-5">
+                ${fieldsHtml}
+                <div class="mt-6 flex items-center justify-between gap-3">
+                  ${step > 0
+                    ? `<button type="button" onclick="state.onboardingStep-=1; persist(); render();" class="min-h-[44px] rounded-2xl border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800">Geri</button>`
+                    : `<div></div>`}
+                  <button type="submit" class="min-h-[44px] rounded-2xl bg-emerald-500 px-6 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition">
+                    ${step < 4 ? "Devam Et →" : "Görsel Keşfe Geç →"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </main>
+      `;
+    }
+
+    function renderSwipeDiscovery() {
+      const idx = state.swipeIndex;
+      const isFinished = idx >= DISCOVERY_DECK.length;
+      const card = !isFinished ? DISCOVERY_DECK[idx] : null;
+      const detailOpen = card && state.selectedDetailCardId === card.id;
+      const chosenCount = Object.keys(state.swipeChoices).length;
+
+      return `
+        <main class="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-4">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-lg font-bold text-white">Görsel Tercih Keşfi</h2>
+              <p class="text-xs text-slate-400">Sağa: Beğen • Sola: Geç • Yukarı: Dene • Kart: Detay</p>
+            </div>
+            <button
+              type="button"
+              onclick="undoLastSwipe()"
+              ${idx === 0 ? "disabled" : ""}
+              class="rounded-xl border border-slate-700 bg-[#131a2a] px-3 py-2 text-xs font-medium text-slate-200 disabled:opacity-40 hover:bg-slate-800"
+            >
+              Geri Al
+            </button>
+          </div>
+
+          <!-- Önceki seçimleri değiştirme şeridi -->
+          <div class="flex gap-1.5 overflow-x-auto pb-2 mb-2">
+            ${DISCOVERY_DECK.map((d, i) => {
+              const st = state.swipeChoices[d.id];
+              const dot = st === "like" ? "bg-emerald-400 text-slate-950" : st === "try" ? "bg-amber-400 text-slate-950" : st === "dislike" ? "bg-rose-500/80 text-white" : "bg-slate-800 text-slate-400";
+              return `<button type="button" onclick="jumpToSwipeCard(${i})" class="shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold ${dot} ${i === idx ? "ring-2 ring-white" : ""}">${i + 1}</button>`;
+            }).join("")}
+          </div>
+
+          ${!isFinished && card ? `
+            <div class="relative flex-1 flex flex-col justify-between">
+              <div
+                id="active-swipe-card"
+                onmousedown="onPointerDown(event)"
+                onmousemove="onPointerMove(event)"
+                onmouseup="onPointerUp('${card.id}')"
+                ontouchstart="onPointerDown(event)"
+                ontouchmove="onPointerMove(event)"
+                ontouchend="onPointerUp('${card.id}')"
+                onclick="state.selectedDetailCardId = (state.selectedDetailCardId === '${card.id}' ? null : '${card.id}'); render();"
+                class="swipe-card relative flex-1 min-h-[360px] max-h-[460px] w-full overflow-hidden rounded-3xl border border-slate-700/80 bg-[#131a2a] shadow-2xl cursor-pointer"
+              >
+                <img
+                  src="${card.img}"
+                  alt="${card.title}"
+                  onerror="this.style.display='none'"
+                  class="h-full w-full object-cover"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t ${card.accent} via-slate-950/65 to-slate-950/30"></div>
+
+                <div class="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+                  <span class="rounded-full bg-slate-950/75 border border-white/15 px-3 py-1 text-xs font-semibold text-emerald-300 backdrop-blur">
+                    ${card.category}
+                  </span>
+                  <span class="rounded-full bg-slate-950/75 border border-white/15 px-3 py-1 text-xs font-medium text-amber-300 backdrop-blur">
+                    ${card.tag}
+                  </span>
+                </div>
+
+                <div class="absolute bottom-0 left-0 right-0 p-5">
+                  <div class="text-xs text-slate-300">${card.meta}</div>
+                  <h3 class="mt-1 text-xl font-bold text-white leading-snug">${card.title}</h3>
+                  ${detailOpen
+                    ? `<p class="mt-2.5 rounded-2xl bg-slate-950/85 border border-white/10 p-3 text-xs text-slate-200 leading-relaxed">${card.detail}</p>`
+                    : `<p class="mt-1.5 text-[11px] text-emerald-300/90">Detay için karta dokun</p>`}
+                </div>
+              </div>
+
+              <div class="mt-4 grid grid-cols-3 gap-2.5">
+                <button
+                  type="button"
+                  onclick="handleSwipeDecision('${card.id}', 'dislike')"
+                  class="min-h-[48px] rounded-2xl border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 transition"
+                >
+                  ← Beğenmem
+                </button>
+                <button
+                  type="button"
+                  onclick="handleSwipeDecision('${card.id}', 'try')"
+                  class="min-h-[48px] rounded-2xl border border-amber-400/40 bg-amber-400/15 px-3 py-2.5 text-xs font-semibold text-amber-300 hover:bg-amber-400/25 transition"
+                >
+                  ↑ Denemek İsterim
+                </button>
+                <button
+                  type="button"
+                  onclick="handleSwipeDecision('${card.id}', 'like')"
+                  class="min-h-[48px] rounded-2xl bg-emerald-500 px-3 py-2.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 transition"
+                >
+                  Beğeniyorum →
+                </button>
+              </div>
+            </div>
+          ` : `
+            <div class="glass-card flex-1 flex flex-col justify-center rounded-3xl p-6 text-center">
+              <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400 font-bold text-lg">✓</div>
+              <h3 class="mt-4 text-xl font-bold text-white">Görsel Keşif Tamamlandı</h3>
+              <p class="mt-1.5 text-sm text-slate-400">
+                ${chosenCount} kart için tercihlerin kaydedildi. İstediğin zaman yukarıdaki numaralardan seçimini değiştirebilirsin.
+              </p>
+              <div class="mt-6 flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onclick="finishDiscoveryToCoach()"
+                  class="w-full min-h-[48px] rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition"
+                >
+                  Kişiselleştirilmiş Koç Özetimi Gör →
+                </button>
+                <button
+                  type="button"
+                  onclick="jumpToSwipeCard(0)"
+                  class="w-full min-h-[44px] rounded-2xl border border-slate-700 px-4 py-2.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
+                >
+                  Kartları Baştan İncele
+                </button>
+              </div>
+            </div>
+          `}
+        </main>
+      `;
+    }
+
+    function renderCoachReady() {
+      const p = state.profile;
+      const liked = DISCOVERY_DECK.filter(d => state.swipeChoices[d.id] === "like").map(d => d.title);
+      const tried = DISCOVERY_DECK.filter(d => state.swipeChoices[d.id] === "try").map(d => d.title);
+      const disliked = DISCOVERY_DECK.filter(d => state.swipeChoices[d.id] === "dislike").map(d => d.title);
+
+      const goalNames = GOAL_CARDS.filter(g => p.goals.includes(g.id)).map(g => g.title);
+      const activeGear = p.workoutPlace === "Ev"
+        ? p.homeEquipment.join(", ")
+        : p.workoutPlace === "Spor Salonu"
+          ? p.gymEquipment.join(", ")
+          : [...p.homeEquipment, ...p.gymEquipment].join(", ");
+
+      return `
+        <main class="mx-auto w-full max-w-xl flex-1 px-4 py-5 space-y-4">
+          <div class="glass-card rounded-3xl p-5 sm:p-6">
+            <span class="inline-block rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-[11px] font-semibold text-emerald-300">
+              Kişiselleştirilmiş Profil & Tercih Özeti
+            </span>
+            <h2 class="mt-3 text-2xl font-bold text-white">
+              ${state.account.name || "Senin"} için ilk taslak profil hazır
+            </h2>
+            <p class="mt-1 text-xs sm:text-sm text-slate-400">
+              Bu ekran yalnızca kayıt, aşamalı tanıma ve görsel keşif adımlarının çıktısını gösterir; sıradaki aşamalarda beslenme, antrenman ve alışveriş modülleri bu verilere bağlanacaktır.
+            </p>
+
+            <div class="mt-4 grid grid-cols-2 gap-2.5 text-xs">
+              <div class="rounded-2xl bg-[#0b0f17] border border-slate-800 p-3">
+                <div class="text-slate-400">Bölge & Birim</div>
+                <div class="mt-0.5 font-semibold text-white">${p.country}${p.city ? ` • ${p.city}` : ""} (${p.unitSystem === "metric" ? "Metrik" : "İmparatorluk"})</div>
+              </div>
+              <div class="rounded-2xl bg-[#0b0f17] border border-slate-800 p-3">
+                <div class="text-slate-400">Kilo Hedefi</div>
+                <div class="mt-0.5 font-semibold text-emerald-400">${p.weightKg} → ${p.targetWeightKg} kg</div>
+              </div>
+              <div class="rounded-2xl bg-[#0b0f17] border border-slate-800 p-3 col-span-2">
+                <div class="text-slate-400">Seçili Hedefler</div>
+                <div class="mt-0.5 font-semibold text-white">${goalNames.length ? goalNames.join(" • ") : "Henüz seçilmedi"}</div>
+              </div>
+              <div class="rounded-2xl bg-[#0b0f17] border border-slate-800 p-3 col-span-2">
+                <div class="text-slate-400">Çalışma Ortamı & Ekipman (${p.workoutPlace})</div>
+                <div class="mt-0.5 font-semibold text-white">${activeGear || "Belirtilmedi"}</div>
+              </div>
+              <div class="rounded-2xl bg-[#0b0f17] border border-slate-800 p-3 col-span-2">
+                <div class="text-slate-400">Marketler (${p.country}) & Bütçe</div>
+                <div class="mt-0.5 font-semibold text-white">${p.markets.join(", ") || "Seçilmedi"} • ${p.shoppingBudget}</div>
+              </div>
+            </div>
+
+            <div class="mt-4 space-y-2 text-xs">
+              <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/25 p-3">
+                <span class="font-semibold text-emerald-300">Beğenilenler:</span>
+                <span class="text-slate-200 ml-1">${liked.length ? liked.join(", ") : "Henüz yok"}</span>
+              </div>
+              <div class="rounded-2xl bg-amber-400/10 border border-amber-400/25 p-3">
+                <span class="font-semibold text-amber-300">Denemek İstenenler:</span>
+                <span class="text-slate-200 ml-1">${tried.length ? tried.join(", ") : "Henüz yok"}</span>
+              </div>
+              <div class="rounded-2xl bg-rose-500/10 border border-rose-500/25 p-3">
+                <span class="font-semibold text-rose-300">Geçilenler:</span>
+                <span class="text-slate-200 ml-1">${disliked.length ? disliked.join(", ") : "Henüz yok"}</span>
+              </div>
+            </div>
+
+            <div class="mt-6 flex flex-wrap gap-2.5">
+              <button type="button" onclick="state.stage='onboarding'; state.onboardingStep=0; render();" class="min-h-[44px] rounded-2xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+                Tanıma Adımlarını Düzenle
+              </button>
+              <button type="button" onclick="state.stage='swipe'; state.swipeIndex=0; render();" class="min-h-[44px] rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20">
+                Kartları Tekrar Kaydır
+              </button>
+              <button type="button" onclick="resetAll()" class="min-h-[44px] rounded-2xl border border-rose-500/30 px-4 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/10">
+                Sıfırla
+              </button>
+            </div>
+          </div>
+        </main>
+      `;
+    }
+
+    function render() {
+      let screen = "";
+      if (state.stage === "auth") screen = renderAuth();
+      else if (state.stage === "onboarding") screen = renderOnboarding();
+      else if (state.stage === "swipe") screen = renderSwipeDiscovery();
+      else screen = renderCoachReady();
+
+      document.getElementById("root").innerHTML = renderTopBar() + screen;
+    }
+
+    render();
+  </script>
+</body>
+</html>
