@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GYMBİLAL — Beslenme, Fitness ve Gelişim Platformu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f1f5f9;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div id="app"></div>
+
+  <script>
+    // =========================================================================
+    // GYMBILAL — TÜM MODÜLLER TEK DOSYADA (GITHUB PAGES UYUMLU)
+    // =========================================================================
+    const STORAGE_KEY = "gymbilal_full_v1";
+
+    const COUNTRIES = {
+      TR: { name: "Türkiye", currency: "₺", unit: "kg / cm", markets: ["BİM", "A101", "ŞOK", "Migros", "CarrefourSA"] },
+      DE: { name: "Almanya", currency: "€", unit: "kg / cm", markets: ["Lidl", "Aldi", "REWE", "EDEKA", "Kaufland"] },
+      US: { name: "Amerika", currency: "$", unit: "kg / cm", markets: ["Walmart", "Target", "Whole Foods", "Costco"] },
+      GB: { name: "İngiltere", currency: "£", unit: "kg / cm", markets: ["Tesco", "Sainsbury's", "Aldi UK", "ASDA"] },
+      FR: { name: "Fransa", currency: "€", unit: "kg / cm", markets: ["Carrefour", "Leclerc", "Auchan", "Lidl FR"] },
+      IT: { name: "İtalya", currency: "€", unit: "kg / cm", markets: ["Esselunga", "Conad", "Coop", "Lidl IT"] }
+    };
+
+    const INITIAL_RECIPES = [
+      {
+        id: "r1",
+        title: "Yüksek Proteinli Yulaf & Yoğurt Kasesi",
+        cuisine: "Akdeniz",
+        category: "Yüksek Proteinli",
+        prepMin: 5,
+        cookMin: 5,
+        servings: 1,
+        calories: 460,
+        protein: 32,
+        carbs: 48,
+        fat: 14,
+        estimatedCost: 45,
+        ingredients: ["80g yulaf", "200g süzme yoğurt", "100g lor / protein", "1 muz"],
+        steps: ["Yulaf ve az suyu 3 dk ısıt.", "Süzme yoğurt ve dilimlenmiş muzu ekle.", "Tarçınla karıştırıp servis et."]
+      },
+      {
+        id: "r2",
+        title: "Izgara Tavuk, Bulgur & Mevsim Salata",
+        cuisine: "Türk",
+        category: "Fit & Dengeli",
+        prepMin: 10,
+        cookMin: 18,
+        servings: 1,
+        calories: 590,
+        protein: 46,
+        carbs: 62,
+        fat: 16,
+        estimatedCost: 85,
+        ingredients: ["180g tavuk göğsü", "90g bulgur", "Domates, salatalık, limon", "1 tatlı kaşığı zeytinyağı"],
+        steps: ["Tavuğu baharatlayıp tavada pişir.", "Bulguru sıcak su ile demle.", "Salatayı ekleyip servis et."]
+      },
+      {
+        id: "r3",
+        title: "Somon, Tatlı Patates & Brokoli Tabağı",
+        cuisine: "Japon",
+        category: "Omega-3 & Fit",
+        prepMin: 10,
+        cookMin: 20,
+        servings: 1,
+        calories: 640,
+        protein: 39,
+        carbs: 54,
+        fat: 28,
+        estimatedCost: 140,
+        ingredients: ["160g somon fileto", "180g tatlı patates", "150g brokoli", "Sarımsak & limon"],
+        steps: ["Tatlı patates ve brokoliyi pişir.", "Somonu her iki yüzü 3-4 dk pişir.", "Limon ve baharatla servis et."]
+      },
+      {
+        id: "r4",
+        title: "Sebzeli Tavuk Fajita & Tam Tahıl Dürüm",
+        cuisine: "Meksika",
+        category: "Yüksek Proteinli",
+        prepMin: 12,
+        cookMin: 14,
+        servings: 1,
+        calories: 540,
+        protein: 41,
+        carbs: 52,
+        fat: 17,
+        estimatedCost: 95,
+        ingredients: ["160g jülyen tavuk", "Biber, soğan, mısır", "1 tam tahıl lavaş", "Kimyon, toz biber"],
+        steps: ["Sebze ve tavuğu yüksek ateşte sotele.", "Baharatları ekleyip 2 dk çevir.", "Lavaşla sarıp servis et."]
+      }
+    ];
+
+    const INITIAL_WORKOUTS = [
+      { id: "w1", name: "Full Body Başlangıç & Kondisyon", category: "Vücut Ağırlığı", sets: 3, reps: "12-15", restSec: 60, muscle: "Tüm Vücut", level: "Orta" },
+      { id: "w2", name: "Dambıl İtiş & Çekiş Güç Seti", category: "Dambıl", sets: 4, reps: "10-12", restSec: 75, muscle: "Göğüs / Sırt / Omuz", level: "Orta" },
+      { id: "w3", name: "Tempo Yürüyüş & Kardiyo", category: "Kardiyo", sets: 1, reps: "30 dk", restSec: 30, muscle: "Kardiyovasküler", level: "Kolay" },
+      { id: "w4", name: "Mobilite, Esneme & Core Stabilite", category: "Mobilite", sets: 3, reps: "40 sn", restSec: 30, muscle: "Core / Kalça / Omurga", level: "Kolay" }
+    ];
+
+    const INITIAL_RESTAURANTS = [
+      { id: "res1", name: "FitBowl Mutfak", cuisine: "Akdeniz / Fit", estCal: 520, estProtein: 42, note: "Tahmini değer — Izgara protein tabağı & salata" },
+      { id: "res2", name: "Anadolu Izgara Evi", cuisine: "Türk", estCal: 640, estProtein: 48, note: "Tahmini değer — Tavuk şiş, bulgur & ayran" },
+      { id: "res3", name: "Kensei Sushi & Wok", cuisine: "Japon / Asya", estCal: 580, estProtein: 34, note: "Tahmini değer — Edamame, somon & sebze kasesi" }
+    ];
+
+    async function sha256Hex(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function defaultState() {
+      return {
+        auth: {
+          currentUserEmail: null,
+          users: []
+        },
+        admin: {
+          isLoggedIn: false,
+          username: "admin",
+          passHash: null,
+          premiumGrants: {}, // email -> { plan, expiresLabel, reason }
+          logs: ["GYMBİLAL tam sürüm başlatıldı."]
+        },
+        profile: {
+          age: 25,
+          heightCm: 178,
+          weightKg: 78,
+          targetWeightKg: 74,
+          country: "TR",
+          city: "İstanbul",
+          goal: "Formunu Korumak & Yağ Oranı Düşürmek",
+          activity: "Orta Aktif",
+          allergies: "Yok",
+          budget: 1500,
+          kitchenGear: "Temel mutfak gereçleri",
+          gymGear: "Vücut ağırlığı + dambıl",
+          cuisineMix: { Türk: 50, İtalyan: 25, Japon: 25 }
+        },
+        nutrition: {
+          meals: [
+            { id: "m1", slot: "Kahvaltı", name: "Yulaf & Yoğurt Kasesi", calories: 460, protein: 32, carbs: 48, fat: 14, done: false },
+            { id: "m2", slot: "Öğle Yemeği", name: "Izgara Tavuk & Bulgur", calories: 590, protein: 46, carbs: 62, fat: 16, done: false },
+            { id: "m3", slot: "Akşam Yemeği", name: "Somon, Tatlı Patates & Brokoli", calories: 640, protein: 39, carbs: 54, fat: 28, done: false }
+          ],
+          recipes: INITIAL_RECIPES,
+          shoppingList: [
+            { id: "s1", item: "Yulaf Ezmesi (500g)", market: "Migros", price: 55, aisle: "Kahvaltılık", checked: false },
+            { id: "s2", item: "Tavuk Göğsü (500g)", market: "BİM", price: 115, aisle: "Kasap / Et", checked: false },
+            { id: "s3", item: "Süzme Yoğurt (500g)", market: "A101", price: 65, aisle: "Süt Ürünleri", checked: false }
+          ]
+        },
+        fitness: {
+          workouts: INITIAL_WORKOUTS,
+          logs: [],
+          restSecondsLeft: 0
+        },
+        wellness: {
+          waterMl: 1250,
+          waterGoalMl: 2500,
+          sleepHours: 7.5,
+          steps: 6400,
+          mood: "Odaklı",
+          waistCm: 82,
+          chestCm: 102,
+          weightHistory: [
+            { date: "Hafta 1", kg: 80.2 },
+            { date: "Hafta 2", kg: 79.4 },
+            { date: "Hafta 3", kg: 78.7 },
+            { date: "Bugün", kg: 78.0 }
+          ]
+        },
+        quests: {
+          streakDays: 3,
+          xp: 120,
+          tasks: [
+            { id: "q1", title: "Günlük su hedefinin en az %60'ını tamamla", xp: 30, done: true },
+            { id: "q2", title: "En az 1 antrenman oturumu kaydet", xp: 50, done: false },
+            { id: "q3", title: "Öğün planından en az 2 öğünü işaretle", xp: 40, done: false }
+          ]
+        },
+        aiCoach: {
+          provider: "Ollama (Yerel / Açık Kaynak Modu)",
+          messages: [
+            { role: "assistant", text: "Selam! Ben GYMBİLAL AI Koç. Hedefine göre öğün, antrenman veya alışveriş önerisi isteyebilirsin. (Not: Yerel/açık kaynak çalışma modunda tahmini öneriler üretilir.)" }
+          ],
+          actions: []
+        },
+        restaurants: INITIAL_RESTAURANTS,
+        ui: {
+          activeTab: "overview", // overview | nutrition | shopping | fitness | wellness | coach | explore | profile
+          adminModalOpen: false,
+          authMode: "login"
+        }
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const base = defaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          ...base,
+          ...parsed,
+          auth: { ...base.auth, ...(parsed.auth || {}) },
+          admin: { ...base.admin, ...(parsed.admin || {}) },
+          profile: { ...base.profile, ...(parsed.profile || {}) },
+          nutrition: { ...base.nutrition, ...(parsed.nutrition || {}) },
+          fitness: { ...base.fitness, ...(parsed.fitness || {}) },
+          wellness: { ...base.wellness, ...(parsed.wellness || {}) },
+          quests: { ...base.quests, ...(parsed.quests || {}) },
+          aiCoach: { ...base.aiCoach, ...(parsed.aiCoach || {}) },
+          ui: { ...base.ui, ...(parsed.ui || {}), adminModalOpen: false }
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let restTimerInterval = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error("Kaydetme hatası:", e);
+      }
+    }
+
+    function addAdminLog(msg) {
+      const ts = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+      state.admin.logs.unshift(`[${ts}] ${msg}`);
+      if (state.admin.logs.length > 50) state.admin.logs.pop();
+    }
+
+    function getCurrentUser() {
+      if (!state.auth.currentUserEmail) return null;
+      return state.auth.users.find(u => u.email === state.auth.currentUserEmail) || null;
+    }
+
+    function calcDailyTargets() {
+      const { age, heightCm, weightKg, targetWeightKg, activity } = state.profile;
+      const mult = activity === "Düşük" ? 1.2 : activity === "Yüksek" ? 1.65 : 1.45;
+      const bmr = 10 * Number(weightKg || 75) + 6.25 * Number(heightCm || 175) - 5 * Number(age || 25) + 5;
+      let tdee = Math.round(bmr * mult);
+      if (Number(targetWeightKg) < Number(weightKg)) tdee -= 300;
+      if (Number(targetWeightKg) > Number(weightKg)) tdee += 250;
+      const proteinG = Math.round(Number(weightKg || 75) * 1.8);
+      const fatG = Math.round((tdee * 0.27) / 9);
+      const carbsG = Math.max(50, Math.round((tdee - (proteinG * 4 + fatG * 9)) / 4));
+      return { calories: tdee, proteinG, carbsG, fatG };
+    }
+
+    function addXp(amount, reason) {
+      state.quests.xp = Number(state.quests.xp || 0) + amount;
+      if (reason) addAdminLog(`+${amount} XP (${reason})`);
+    }
+
+    // ==========================================
+    // AUTH & ADMIN İŞLEMLERİ
+    // ==========================================
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const form = e.target;
+      const email = form.email.value.trim().toLowerCase();
+      const password = form.password.value;
+      const name = form.name ? form.name.value.trim() : "";
+
+      if (!email || password.length < 6) {
+        alert("Geçerli e-posta ve en az 6 karakter şifre gir.");
+        return;
+      }
+
+      const passHash = await sha256Hex(password);
+
+      if (state.ui.authMode === "register") {
+        if (!name || name.length < 2) {
+          alert("Lütfen adın/kullanıcı adın için en az 2 karakter gir.");
+          return;
+        }
+        if (state.auth.users.some(u => u.email === email)) {
+          alert("Bu e-posta zaten kayıtlı. Giriş yapmayı dene.");
+          return;
+        }
+        state.auth.users.push({
+          id: "u_" + Date.now(),
+          name,
+          email,
+          passHash,
+          createdAt: new Date().toLocaleDateString("tr-TR")
+        });
+        state.auth.currentUserEmail = email;
+        addAdminLog(`Yeni kullanıcı kaydı: ${name} (${email})`);
+      } else {
+        const found = state.auth.users.find(u => u.email === email);
+        if (!found || found.passHash !== passHash) {
+          alert("E-posta veya şifre hatalı.");
+          return;
+        }
+        state.auth.currentUserEmail = found.email;
+        addAdminLog(`Kullanıcı girişi: ${found.email}`);
+      }
+
+      saveState();
+      render();
+    }
+
+    function logoutUser() {
+      addAdminLog(`Kullanıcı çıkışı: ${state.auth.currentUserEmail || "misafir"}`);
+      state.auth.currentUserEmail = null;
+      saveState();
+      render();
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const form = e.target;
+      const user = form.adminUser.value.trim();
+      const pass = form.adminPass.value;
+      if (!pass || pass.length < 6) {
+        alert("Yönetici şifresi en az 6 karakter olmalı.");
+        return;
+      }
+      const hash = await sha256Hex(pass);
+
+      if (!state.admin.passHash) {
+        state.admin.username = user || "admin";
+        state.admin.passHash = hash;
+        state.admin.isLoggedIn = true;
+        addAdminLog(`İlk yönetici hesabı kuruldu (${state.admin.username}).`);
+        saveState();
+        render();
+        return;
+      }
+
+      if ((user || "admin") === state.admin.username && hash === state.admin.passHash) {
+        state.admin.isLoggedIn = true;
+        addAdminLog("Yönetici paneline başarılı giriş yapıldı.");
+        saveState();
+        render();
+      } else {
+        alert("Yönetici kullanıcı adı veya şifresi hatalı.");
+      }
+    }
+
+    function logoutAdmin() {
+      state.admin.isLoggedIn = false;
+      state.ui.adminModalOpen = false;
+      addAdminLog("Yönetici oturumu kapatıldı.");
+      saveState();
+      render();
+    }
+
+    function adminDeleteUser(email) {
+      state.auth.users = state.auth.users.filter(u => u.email !== email);
+      if (state.auth.currentUserEmail === email) state.auth.currentUserEmail = null;
+      addAdminLog(`Yönetici kullanıcıyı sildi: ${email}`);
+      saveState();
+      render();
+    }
+
+    function adminGrantPremium(e) {
+      e.preventDefault();
+      const f = e.target;
+      const email = f.premEmail.value.trim().toLowerCase();
+      const duration = f.premDuration.value;
+      const reason = f.premReason.value.trim() || "Yönetici tarafından tanımlandı";
+      if (!email) return;
+      state.admin.premiumGrants[email] = {
+        plan: "Premium (Manuel)",
+        duration,
+        reason,
+        grantedAt: new Date().toLocaleDateString("tr-TR")
+      };
+      addAdminLog(`${email} için ${duration} manuel Premium tanımlandı (${reason}).`);
+      f.reset();
+      saveState();
+      render();
+    }
+
+    function adminAddRecipe(e) {
+      e.preventDefault();
+      const f = e.target;
+      const title = f.rTitle.value.trim();
+      if (!title) return;
+      state.nutrition.recipes.unshift({
+        id: "r_" + Date.now(),
+        title,
+        cuisine: f.rCuisine.value.trim() || "Genel",
+        category: "Yönetici Ekledi",
+        prepMin: 10,
+        cookMin: 15,
+        servings: 1,
+        calories: Number(f.rCal.value) || 400,
+        protein: Number(f.rPro.value) || 25,
+        carbs: Number(f.rCarb.value) || 40,
+        fat: Number(f.rFat.value) || 12,
+        estimatedCost: Number(f.rCost.value) || 60,
+        ingredients: (f.rIng.value || "Malzeme 1, Malzeme 2").split(",").map(s => s.trim()).filter(Boolean),
+        steps: ["Malzemeleri hazırla ve tarife uygun şekilde pişir."]
+      });
+      addAdminLog(`Yeni tarif eklendi: ${title}`);
+      f.reset();
+      saveState();
+      render();
+    }
+
+    // ==========================================
+    // BESLENME, TARİF & ALIŞVERİŞ
+    // ==========================================
+    function addMeal(e) {
+      e.preventDefault();
+      const f = e.target;
+      const name = f.mealName.value.trim();
+      const slot = f.mealSlot.value;
+      const calories = Number(f.mealCal.value) || 0;
+      const protein = Number(f.mealPro.value) || 0;
+      const carbs = Number(f.mealCarb.value) || 0;
+      const fat = Number(f.mealFat.value) || 0;
+      if (!name) return;
+
+      state.nutrition.meals.push({ id: "m_" + Date.now(), slot, name, calories, protein, carbs, fat, done: false });
+      addXp(15, `Öğün eklendi: ${name}`);
+      f.reset();
+      saveState();
+      render();
+    }
+
+    function toggleMealDone(id) {
+      const m = state.nutrition.meals.find(x => x.id === id);
+      if (m) {
+        m.done = !m.done;
+        if (m.done) addXp(10, `Öğün tamamlandı: ${m.name}`);
+      }
+      saveState();
+      render();
+    }
+
+    function deleteMeal(id) {
+      state.nutrition.meals = state.nutrition.meals.filter(x => x.id !== id);
+      saveState();
+      render();
+    }
+
+    function addRecipeToMeals(recipeId) {
+      const r = state.nutrition.recipes.find(x => x.id === recipeId);
+      if (!r) return;
+      state.nutrition.meals.push({
+        id: "m_" + Date.now(),
+        slot: "Öğün Planı",
+        name: r.title,
+        calories: r.calories,
+        protein: r.protein,
+        carbs: r.carbs,
+        fat: r.fat,
+        done: false
+      });
+      saveState();
+      alert(`"${r.title}" öğün listesine eklendi.`);
+      render();
+    }
+
+    function addRecipeToShopping(recipeId) {
+      const r = state.nutrition.recipes.find(x => x.id === recipeId);
+      if (!r) return;
+      const country = COUNTRIES[state.profile.country] || COUNTRIES.TR;
+      r.ingredients.forEach((ing, idx) => {
+        state.nutrition.shoppingList.push({
+          id: "s_" + Date.now() + "_" + idx,
+          item: `${ing} (${r.title})`,
+          market: country.markets[0] || "Market",
+          aisle: "Tarif Malzemesi",
+          price: Math.max(15, Math.round(r.estimatedCost / r.ingredients.length)),
+          checked: false
+        });
+      });
+      saveState();
+      alert("Tarif malzemeleri alışveriş listesine eklendi.");
+      render();
+    }
+
+    function addShoppingItem(e) {
+      e.preventDefault();
+      const f = e.target;
+      const item = f.shopItem.value.trim();
+      const market = f.shopMarket.value.trim() || "Market";
+      const aisle = f.shopAisle.value.trim() || "Genel Reyon";
+      const price = Number(f.shopPrice.value) || 0;
+      if (!item) return;
+      state.nutrition.shoppingList.push({ id: "s_" + Date.now(), item, market, aisle, price, checked: false });
+      f.reset();
+      saveState();
+      render();
+    }
+
+    function toggleShopItem(id) {
+      const s = state.nutrition.shoppingList.find(x => x.id === id);
+      if (s) s.checked = !s.checked;
+      saveState();
+      render();
+    }
+
+    function deleteShopItem(id) {
+      state.nutrition.shoppingList = state.nutrition.shoppingList.filter(x => x.id !== id);
+      saveState();
+      render();
+    }
+
+    // ==========================================
+    // FITNESS & DİNLENME SAYACI
+    // ==========================================
+    function logWorkout(workoutId) {
+      const w = state.fitness.workouts.find(x => x.id === workoutId);
+      if (!w) return;
+      state.fitness.logs.unshift({
+        id: "wl_" + Date.now(),
+        name: w.name,
+        category: w.category,
+        sets: w.sets,
+        reps: w.reps,
+        date: new Date().toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+      });
+      state.wellness.steps = Number(state.wellness.steps || 0) + 1500;
+      addXp(50, `Antrenman tamamlandı: ${w.name}`);
+      startRestTimer(w.restSec || 60);
+      saveState();
+      render();
+    }
+
+    function startRestTimer(seconds) {
+      if (restTimerInterval) clearInterval(restTimerInterval);
+      state.fitness.restSecondsLeft = seconds;
+      render();
+      restTimerInterval = setInterval(() => {
+        if (state.fitness.restSecondsLeft > 0) {
+          state.fitness.restSecondsLeft -= 1;
+          render();
+        } else {
+          clearInterval(restTimerInterval);
+          restTimerInterval = null;
+          render();
+        }
+      }, 1000);
+    }
+
+    function stopRestTimer() {
+      if (restTimerInterval) clearInterval(restTimerInterval);
+      restTimerInterval = null;
+      state.fitness.restSecondsLeft = 0;
+      saveState();
+      render();
+    }
+
+    // ==========================================
+    // SAĞLIK, GÖREVLER, AI KOÇ & YEDEKLEME
+    // ==========================================
+    function addWater(ml) {
+      state.wellness.waterMl = Math.max(0, Number(state.wellness.waterMl || 0) + ml);
+      addXp(10, `+${ml} ml su`);
+      saveState();
+      render();
+    }
+
+    function updateWellnessForm(e) {
+      e.preventDefault();
+      const f = e.target;
+      state.wellness.sleepHours = Number(f.sleepHours.value) || state.wellness.sleepHours;
+      state.wellness.steps = Number(f.steps.value) || state.wellness.steps;
+      state.wellness.mood = f.mood.value;
+      state.wellness.waistCm = Number(f.waistCm.value) || state.wellness.waistCm;
+      state.wellness.chestCm = Number(f.chestCm.value) || state.wellness.chestCm;
+      const newKg = Number(f.currentKg.value);
+      if (newKg > 20 && newKg < 350) {
+        state.profile.weightKg = newKg;
+        state.wellness.weightHistory.push({ date: new Date().toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit" }), kg: newKg });
+      }
+      addXp(25, "Sağlık ölçümü güncellendi");
+      saveState();
+      render();
+    }
+
+    function toggleQuest(id) {
+      const q = state.quests.tasks.find(x => x.id === id);
+      if (q) {
+        q.done = !q.done;
+        if (q.done) addXp(q.xp, `Görev: ${q.title}`);
+      }
+      saveState();
+      render();
+    }
+
+    function sendCoachPrompt(e) {
+      e.preventDefault();
+      const f = e.target;
+      const promptText = f.coachInput.value.trim();
+      if (!promptText) return;
+      const targets = calcDailyTargets();
+      const totalCal = state.nutrition.meals.reduce((a, m) => a + Number(m.calories || 0), 0);
+      const totalPro = state.nutrition.meals.reduce((a, m) => a + Number(m.protein || 0), 0);
+
+      state.aiCoach.messages.push({ role: "user", text: promptText });
+
+      let reply = `Tahmini hedefin günlük **${targets.calories} kcal** ve **${targets.proteinG}g protein**. Bugün planlanan öğünlerin **${totalCal} kcal** ve **${totalPro}g protein** içeriyor. `;
+      const lower = promptText.toLowerCase();
+
+      if (lower.includes("antrenman") || lower.includes("spor")) {
+        reply += `Ekipmanına (${state.profile.gymGear}) uygun olarak "Full Body Başlangıç & Kondisyon" veya "Dambıl İtiş & Çekiş Güç Seti"ni Antrenman sekmesinden başlatabilirsin.`;
+        state.aiCoach.actions.unshift({ time: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }), summary: "Antrenman programı önerildi (onaylı bilgi)" });
+      } else if (lower.includes("kalori") || lower.includes("öğün") || lower.includes("yemek")) {
+        const diff = targets.calories - totalCal;
+        reply += diff > 0
+          ? `Hedefinin **${diff} kcal** altındasın; istersen yüksek proteinli bir ara öğün veya tarif ekleyebilirsin.`
+          : `Günlük hedef sınırına yakınsın veya üstündesin; porsiyonları dengede tutman iyi olur.`;
+        state.aiCoach.actions.unshift({ time: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }), summary: "Kalori ve öğün dengesi değerlendirildi" });
+      } else {
+        reply += `Su tüketimin **${state.wellness.waterMl}/${state.wellness.waterGoalMl} ml**, adım sayın **${state.wellness.steps}**. Dilersen öğün, alışveriş veya antrenman önerisi isteyebilirsin.`;
+      }
+
+      state.aiCoach.messages.push({ role: "assistant", text: reply });
+      f.reset();
+      saveState();
+      render();
+    }
+
+    function saveProfileForm(e) {
+      e.preventDefault();
+      const f = e.target;
+      state.profile = {
+        ...state.profile,
+        age: Number(f.age.value) || 25,
+        heightCm: Number(f.heightCm.value) || 178,
+        weightKg: Number(f.weightKg.value) || 78,
+        targetWeightKg: Number(f.targetWeightKg.value) || 74,
+        country: f.country.value,
+        city: f.city.value.trim(),
+        goal: f.goal.value.trim(),
+        activity: f.activity.value,
+        allergies: f.allergies.value.trim() || "Yok",
+        budget: Number(f.budget.value) || 1500,
+        kitchenGear: f.kitchenGear.value.trim(),
+        gymGear: f.gymGear.value.trim(),
+        cuisineMix: {
+          Türk: Number(f.cTurk.value) || 0,
+          İtalyan: Number(f.cItal.value) || 0,
+          Japon: Number(f.cJapon.value) || 0
+        }
+      };
+      addAdminLog(`Profil güncellendi (${state.profile.country} • Hedef: ${state.profile.targetWeightKg}kg).`);
+      saveState();
+      alert("Profil, hedef ve mutfak ayarları kaydedildi.");
+      render();
+    }
+
+    function exportJsonBackup() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `gymbilal-yedek-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJsonBackup(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (parsed && typeof parsed === "object") {
+            state = { ...defaultState(), ...parsed, ui: { ...defaultState().ui, adminModalOpen: false } };
+            saveState();
+            alert("Yedek başarıyla geri yüklendi.");
+            render();
+          }
+        } catch {
+          alert("Geçersiz JSON yedek dosyası.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==========================================
+    // RENDER FONKSİYONLARI
+    // ==========================================
+    function renderAdminModal() {
+      if (!state.ui.adminModalOpen) return "";
+
+      if (!state.admin.isLoggedIn) {
+        const isFirstSetup = !state.admin.passHash;
+        return `
+          <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+            <div class="w-full max-w-md rounded-2xl border border-slate-700 bg-[#111827] p-6 shadow-2xl">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-widest text-amber-400">AYRI YÖNETİCİ GİRİŞİ</span>
+                  <h3 class="text-lg font-bold text-white">${isFirstSetup ? "İlk Yönetici Şifresini Belirle" : "Yönetici Girişi"}</h3>
+                </div>
+                <button onclick="state.ui.adminModalOpen=false; render();" class="rounded-lg px-2.5 py-1 text-sm text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+              </div>
+              <form onsubmit="handleAdminLogin(event)" class="mt-4 space-y-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-300">Yönetici Adı</label>
+                  <input name="adminUser" value="${state.admin.username || "admin"}" required class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white outline-none focus:border-amber-400" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-300">Yönetici Şifresi (min 6 karakter)</label>
+                  <input name="adminPass" type="password" required minlength="6" placeholder="••••••••" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white outline-none focus:border-amber-400" />
+                </div>
+                <button type="submit" class="w-full rounded-xl bg-amber-500 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-400 transition">
+                  ${isFirstSetup ? "Şifreyi Kaydet ve Panele Gir" : "Yönetici Paneline Gir"}
+                </button>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div class="max-h-[90vh] w-full max-w-4xl overflow-y-auto scrollbar-thin rounded-2xl border border-amber-500/30 bg-[#111827] p-6 shadow-2xl space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-widest text-amber-400">GYMBİLAL YÖNETİCİ PANELİ</span>
+                <h3 class="text-xl font-bold text-white">Kullanıcı, Manuel Premium, CMS Tarif & Loglar</h3>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="logoutAdmin()" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800">Yönetici Çıkışı</button>
+                <button onclick="state.ui.adminModalOpen=false; render();" class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700">Kapat</button>
+              </div>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-3">
+              <div class="rounded-xl border border-slate-800 bg-[#090d16] p-4">
+                <div class="text-xs text-slate-400">Kayıtlı Kullanıcı</div>
+                <div class="mt-1 text-2xl font-bold text-emerald-400">${state.auth.users.length}</div>
+              </div>
+              <div class="rounded-xl border border-slate-800 bg-[#090d16] p-4">
+                <div class="text-xs text-slate-400">Tarif Kataloğu</div>
+                <div class="mt-1 text-2xl font-bold text-sky-400">${state.nutrition.recipes.length}</div>
+              </div>
+              <div class="rounded-xl border border-slate-800 bg-[#090d16] p-4">
+                <div class="text-xs text-slate-400">Manuel Premium Kayıt</div>
+                <div class="mt-1 text-2xl font-bold text-amber-400">${Object.keys(state.admin.premiumGrants || {}).length}</div>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="text-sm font-semibold text-white">Kullanıcı Yönetimi</h4>
+              <div class="mt-2 space-y-2">
+                ${state.auth.users.length === 0
+                  ? `<div class="rounded-xl border border-slate-800 bg-[#090d16] p-3 text-xs text-slate-400">Henüz kayıtlı kullanıcı yok.</div>`
+                  : state.auth.users.map(u => {
+                    const pg = state.admin.premiumGrants?.[u.email];
+                    return `
+                      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#090d16] px-3.5 py-2.5 text-xs">
+                        <div>
+                          <span class="font-semibold text-white">${u.name}</span>
+                          <span class="ml-2 text-slate-400">${u.email}</span>
+                          ${pg ? `<span class="ml-2 rounded bg-amber-500/15 px-2 py-0.5 text-amber-300">Premium: ${pg.duration}</span>` : `<span class="ml-2 text-slate-500">Free</span>`}
+                        </div>
+                        <button onclick="adminDeleteUser('${u.email}')" class="rounded-lg bg-red-500/15 px-2.5 py-1 font-medium text-red-300 hover:bg-red-500/25">Sil</button>
+                      </div>
+                    `;
+                  }).join("")}
+              </div>
+            </div>
+
+            <div>
+              <h4 class="text-sm font-semibold text-white">Manuel Premium Tanımla</h4>
+              <form onsubmit="adminGrantPremium(event)" class="mt-2 grid gap-2 sm:grid-cols-4">
+                <input name="premEmail" type="email" required placeholder="kullanici@mail.com" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+                <select name="premDuration" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white">
+                  <option>7 gün</option>
+                  <option>30 gün</option>
+                  <option>90 gün</option>
+                  <option>1 yıl</option>
+                  <option>Ömür boyu</option>
+                </select>
+                <input name="premReason" placeholder="İşlem sebebi" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+                <button type="submit" class="rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-400">Tanımla</button>
+              </form>
+            </div>
+
+            <div>
+              <h4 class="text-sm font-semibold text-white">CMS — Yeni Tarif Ekle</h4>
+              <form onsubmit="adminAddRecipe(event)" class="mt-2 grid gap-2 sm:grid-cols-5">
+                <input name="rTitle" required placeholder="Tarif adı" class="sm:col-span-2 rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+                <input name="rCuisine" placeholder="Mutfak" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+                <input name="rCal" type="number" placeholder="Kalori" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+                <button type="submit" class="rounded-xl bg-emerald-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400">Tarif Ekle</button>
+                <input name="rPro" type="number" placeholder="Protein (g)" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+                <input name="rCarb" type="number" placeholder="Karb (g)" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+                <input name="rFat" type="number" placeholder="Yağ (g)" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+                <input name="rCost" type="number" placeholder="Tahmini Fiyat" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+                <input name="rIng" placeholder="Malzemeler (virgülle)" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+              </form>
+            </div>
+
+            <div>
+              <h4 class="text-sm font-semibold text-white">Sistem ve Güvenlik Kayıtları</h4>
+              <div class="mt-2 max-h-36 overflow-y-auto scrollbar-thin rounded-xl border border-slate-800 bg-[#090d16] p-3 font-mono text-[11px] text-slate-300 space-y-1">
+                ${state.admin.logs.map(l => `<div>${l}</div>`).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAuthScreen() {
+      const isRegister = state.ui.authMode === "register";
+      return `
+        <div class="min-h-screen flex flex-col justify-between bg-[#090d16]">
+          <header class="border-b border-slate-800/80 bg-[#111827]/70 backdrop-blur">
+            <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
+              <div class="flex items-center gap-2.5">
+                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 font-bold text-emerald-400">G</div>
+                <div>
+                  <div class="text-base font-bold tracking-tight text-white">GYMBİLAL</div>
+                  <div class="text-[11px] text-slate-400">Beslenme • Fitness • Gelişim • AI Koç</div>
+                </div>
+              </div>
+              <button onclick="state.ui.adminModalOpen=true; render();" class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20 transition">
+                Ayrı Yönetici Girişi
+              </button>
+            </div>
+          </header>
+
+          <main class="mx-auto flex w-full max-w-5xl flex-1 items-center px-4 py-10">
+            <div class="grid w-full gap-8 lg:grid-cols-2 lg:items-center">
+              <div class="space-y-4">
+                <span class="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
+                  GYMBİLAL • Tüm Modüller Tek Dosyada
+                </span>
+                <h1 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                  Beslenme, antrenman, alışveriş, görevler ve gelişim tek platformda.
+                </h1>
+                <p class="text-sm leading-relaxed text-slate-400 sm:text-base">
+                  Kayıt ol veya giriş yap; günlük kalori/makro hedeflerini, uluslararası mutfak tariflerini, market alışveriş listeni, dinlenme sayaçlı antrenmanlarını ve sağlık ilerlemeni yönet.
+                </p>
+              </div>
+
+              <div class="rounded-2xl border border-slate-800 bg-[#111827] p-6 sm:p-8 shadow-xl">
+                <div class="mb-5 flex rounded-xl bg-[#090d16] p-1 text-xs font-medium">
+                  <button onclick="state.ui.authMode='login'; render();" class="flex-1 rounded-lg py-2 transition ${!isRegister ? "bg-emerald-500 text-slate-950 font-semibold" : "text-slate-400 hover:text-white"}">Giriş Yap</button>
+                  <button onclick="state.ui.authMode='register'; render();" class="flex-1 rounded-lg py-2 transition ${isRegister ? "bg-emerald-500 text-slate-950 font-semibold" : "text-slate-400 hover:text-white"}">Kayıt Ol</button>
+                </div>
+
+                <form onsubmit="handleAuthSubmit(event)" class="space-y-4">
+                  ${isRegister ? `
+                    <div>
+                      <label class="block text-xs font-medium text-slate-300">Ad / Görünen İsim</label>
+                      <input name="name" required minlength="2" placeholder="Örn: Bilal" class="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
+                    </div>
+                  ` : ""}
+                  <div>
+                    <label class="block text-xs font-medium text-slate-300">E-posta</label>
+                    <input name="email" type="email" required placeholder="ornek@mail.com" class="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-300">Şifre (en az 6 karakter)</label>
+                    <input name="password" type="password" required minlength="6" placeholder="••••••••" class="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
+                  </div>
+                  <button type="submit" class="w-full rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition">
+                    ${isRegister ? "Hesap Oluştur ve Başla" : "Giriş Yap"}
+                  </button>
+                </form>
+              </div>
+            </div>
+          </main>
+
+          <footer class="border-t border-slate-800/70 py-4 text-center text-xs text-slate-500">
+            GYMBİLAL • Açık kaynak & modüler yaşam platformu.
+          </footer>
+          ${renderAdminModal()}
+        </div>
+      `;
+    }
+
+    function renderDashboard(user) {
+      const targets = calcDailyTargets();
+      const countryInfo = COUNTRIES[state.profile.country] || COUNTRIES.TR;
+      const totalMealCal = state.nutrition.meals.reduce((acc, m) => acc + Number(m.calories || 0), 0);
+      const totalMealPro = state.nutrition.meals.reduce((acc, m) => acc + Number(m.protein || 0), 0);
+      const shopTotal = state.nutrition.shoppingList.reduce((acc, s) => acc + Number(s.price || 0), 0);
+      const waterPct = Math.min(100, Math.round((Number(state.wellness.waterMl || 0) / Math.max(1, Number(state.wellness.waterGoalMl || 2500))) * 100));
+      const userPremium = state.admin.premiumGrants?.[user.email];
+      const level = Math.max(1, Math.floor((state.quests.xp || 0) / 100) + 1);
+
+      const tabs = [
+        { id: "overview", label: "Genel Bakış" },
+        { id: "nutrition", label: "Beslenme & Tarif" },
+        { id: "shopping", label: "Alışveriş" },
+        { id: "fitness", label: "Antrenman" },
+        { id: "wellness", label: "Sağlık & Gelişim" },
+        { id: "coach", label: "AI Koç & Görev" },
+        { id: "explore", label: "Restoran & Yedek" },
+        { id: "profile", label: "Profil & Hedef" }
+      ];
+
+      let bodyContent = "";
+
+      if (state.ui.activeTab === "overview") {
+        bodyContent = `
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+              <div class="text-xs text-slate-400">Günlük Hedef Kalori</div>
+              <div class="mt-1 text-2xl font-bold text-white">${targets.calories} <span class="text-xs font-normal text-slate-400">kcal</span></div>
+              <div class="mt-2 text-xs text-emerald-400">Öğünler: ${totalMealCal} kcal • P: ${totalMealPro}g</div>
+            </div>
+            <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+              <div class="text-xs text-slate-400">Mevcut / Hedef Kilo</div>
+              <div class="mt-1 text-2xl font-bold text-white">${state.profile.weightKg} <span class="text-sm font-normal text-slate-400">→ ${state.profile.targetWeightKg} kg</span></div>
+              <div class="mt-2 text-xs text-slate-400">Hedef Protein: ${targets.proteinG}g</div>
+            </div>
+            <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+              <div class="text-xs text-slate-400">Su Tüketimi</div>
+              <div class="mt-1 text-2xl font-bold text-cyan-300">${waterPct}%</div>
+              <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                <div class="h-full bg-cyan-400" style="width:${waterPct}%"></div>
+              </div>
+            </div>
+            <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+              <div class="text-xs text-slate-400">Seviye & XP</div>
+              <div class="mt-1 text-2xl font-bold text-amber-300">Seviye ${level}</div>
+              <div class="mt-2 text-xs text-slate-400">${state.quests.xp} XP • ${state.quests.streakDays} Gün Seri</div>
+            </div>
+          </div>
+
+          <div class="mt-6 grid gap-6 lg:grid-cols-2">
+            <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-semibold text-white">Bugünkü Öğünler</h3>
+                <button onclick="state.ui.activeTab='nutrition'; render();" class="text-xs font-medium text-emerald-400 hover:underline">Yönet →</button>
+              </div>
+              <div class="mt-4 space-y-2.5">
+                ${state.nutrition.meals.map(m => `
+                  <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-[#090d16] px-4 py-3 text-sm">
+                    <div>
+                      <span class="text-xs font-medium text-emerald-400">${m.slot}</span>
+                      <div class="font-medium text-white ${m.done ? "line-through text-slate-500" : ""}">${m.name}</div>
+                    </div>
+                    <div class="text-right text-xs text-slate-400">
+                      <div class="font-semibold text-white">${m.calories} kcal</div>
+                      <div>P:${m.protein}g K:${m.carbs}g Y:${m.fat}g</div>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-semibold text-white">Hızlı İşlemler</h3>
+                <span class="text-xs text-slate-400">${countryInfo.name} (${countryInfo.currency})</span>
+              </div>
+              <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                <button onclick="addWater(250)" class="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-4 text-left hover:bg-cyan-500/20 transition">
+                  <div class="text-sm font-semibold text-cyan-300">+250 ml Su Ekle</div>
+                  <div class="mt-1 text-xs text-slate-400">${state.wellness.waterMl} / ${state.wellness.waterGoalMl} ml</div>
+                </button>
+                <button onclick="state.ui.activeTab='shopping'; render();" class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-left hover:bg-emerald-500/20 transition">
+                  <div class="text-sm font-semibold text-emerald-300">Alışveriş Listesi</div>
+                  <div class="mt-1 text-xs text-slate-400">${state.nutrition.shoppingList.length} kalem • ${shopTotal} ${countryInfo.currency}</div>
+                </button>
+                <button onclick="state.ui.activeTab='coach'; render();" class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-left hover:bg-amber-500/20 transition">
+                  <div class="text-sm font-semibold text-amber-300">AI Koç & Görevler</div>
+                  <div class="mt-1 text-xs text-slate-400">Öneri al ve günlük görevleri tamamla</div>
+                </button>
+                <button onclick="state.ui.activeTab='profile'; render();" class="rounded-xl border border-slate-700 bg-[#090d16] p-4 text-left hover:bg-slate-800/60 transition">
+                  <div class="text-sm font-semibold text-white">Profil & Mutfak Ayarı</div>
+                  <div class="mt-1 text-xs text-slate-400">Ülke, hedef ve alerji düzenle</div>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.ui.activeTab === "nutrition") {
+        bodyContent = `
+          <div class="grid gap-6 lg:grid-cols-2">
+            <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+              <h3 class="text-base font-semibold text-white">Günlük Öğün Planı</h3>
+              <form onsubmit="addMeal(event)" class="mt-3 grid gap-2 sm:grid-cols-2">
+                <select name="mealSlot" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white">
+                  <option>Kahvaltı</option>
+                  <option>Öğle Yemeği</option>
+                  <option>Akşam Yemeği</option>
+                  <option>Ara Öğün</option>
+                  <option>Antrenman Öncesi</option>
+                  <option>Antrenman Sonrası</option>
+                </select>
+                <input name="mealName" required placeholder="Öğün adı" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+                <input name="mealCal" type="number" placeholder="Kalori (kcal)" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+                <input name="mealPro" type="number" placeholder="Protein (g)" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+                <input name="mealCarb" type="number" placeholder="Karb (g)" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+                <input name="mealFat" type="number" placeholder="Yağ (g)" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+                <button type="submit" class="sm:col-span-2 rounded-xl bg-emerald-500 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400">Öğün Ekle</button>
+              </form>
+
+              <div class="mt-4 space-y-2.5">
+                ${state.nutrition.meals.map(m => `
+                  <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-[#090d16] px-3.5 py-3 text-xs">
+                    <div class="flex items-center gap-2.5">
+                      <input type="checkbox" ${m.done ? "checked" : ""} onchange="toggleMealDone('${m.id}')" class="h-4 w-4 accent-emerald-500" />
+                      <div>
+                        <span class="text-emerald-400 font-medium">${m.slot}</span>
+                        <div class="text-sm font-medium text-white ${m.done ? "line-through text-slate-500" : ""}">${m.name}</div>
+                        <div class="text-slate-400">${m.calories} kcal • P:${m.protein}g K:${m.carbs}g Y:${m.fat}g</div>
+                      </div>
+                    </div>
+                    <button onclick="deleteMeal('${m.id}')" class="rounded-lg bg-red-500/15 px-2.5 py-1 text-red-300 hover:bg-red-500/25">Sil</button>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <h3 class="text-base font-semibold text-white">Tarifler & Uluslararası Mutfaklar</h3>
+              ${state.nutrition.recipes.map(r => `
+                <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span class="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">${r.cuisine} • ${r.category}</span>
+                      <h4 class="mt-1.5 text-base font-bold text-white">${r.title}</h4>
+                    </div>
+                    <div class="text-right text-xs text-slate-300">
+                      <div class="font-bold text-emerald-400">${r.calories} kcal</div>
+                      <div>P:${r.protein}g • K:${r.carbs}g • Y:${r.fat}g</div>
+                    </div>
+                  </div>
+                  <div class="mt-2 text-xs text-slate-400"><strong class="text-slate-200">Malzemeler:</strong> ${r.ingredients.join(", ")}</div>
+                  <div class="mt-1 text-xs text-slate-500"><strong class="text-slate-300">Hazırlık:</strong> ${r.steps.join(" ")}</div>
+                  <div class="mt-3 flex flex-wrap gap-2">
+                    <button onclick="addRecipeToMeals('${r.id}')" class="rounded-xl bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25">+ Öğüne Ekle</button>
+                    <button onclick="addRecipeToShopping('${r.id}')" class="rounded-xl bg-sky-500/15 px-3 py-1.5 text-xs font-medium text-sky-300 hover:bg-sky-500/25">+ Alışveriş Listesine Aktar</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      } else if (state.ui.activeTab === "shopping") {
+        bodyContent = `
+          <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-semibold text-white">Akıllı Alışveriş Listesi (${countryInfo.name})</h3>
+                <p class="text-xs text-slate-400">Marketler: ${countryInfo.markets.join(", ")}</p>
+              </div>
+              <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-300">
+                Tahmini Toplam: ${shopTotal} ${countryInfo.currency}
+              </div>
+            </div>
+
+            <form onsubmit="addShoppingItem(event)" class="mt-4 grid gap-2 sm:grid-cols-5">
+              <input name="shopItem" required placeholder="Ürün adı" class="sm:col-span-2 rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+              <select name="shopMarket" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white">
+                ${countryInfo.markets.map(mk => `<option>${mk}</option>`).join("")}
+              </select>
+              <input name="shopAisle" placeholder="Reyon" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+              <div class="flex gap-2">
+                <input name="shopPrice" type="number" placeholder="Fiyat" class="w-20 rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white" />
+                <button type="submit" class="flex-1 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400">Ekle</button>
+              </div>
+            </form>
+
+            <div class="mt-4 space-y-2">
+              ${state.nutrition.shoppingList.length === 0
+                ? `<div class="rounded-xl border border-slate-800 bg-[#090d16] p-4 text-xs text-slate-400">Liste boş.</div>`
+                : state.nutrition.shoppingList.map(s => `
+                  <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-[#090d16] px-4 py-3 text-xs">
+                    <label class="flex items-center gap-3 cursor-pointer">
+                      <input type="checkbox" ${s.checked ? "checked" : ""} onchange="toggleShopItem('${s.id}')" class="h-4 w-4 accent-emerald-500" />
+                      <span class="text-sm text-white ${s.checked ? "line-through text-slate-500" : ""}">${s.item}</span>
+                      <span class="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">${s.market}</span>
+                      <span class="text-slate-500">${s.aisle || ""}</span>
+                    </label>
+                    <div class="flex items-center gap-3">
+                      <span class="font-semibold text-emerald-400">${s.price} ${countryInfo.currency}</span>
+                      <button onclick="deleteShopItem('${s.id}')" class="rounded-lg bg-red-500/15 px-2.5 py-1 text-red-300 hover:bg-red-500/25">Sil</button>
+                    </div>
+                  </div>
+                `).join("")}
+            </div>
+          </div>
+        `;
+      } else if (state.ui.activeTab === "fitness") {
+        bodyContent = `
+          ${state.fitness.restSecondsLeft > 0 ? `
+            <div class="mb-5 flex items-center justify-between rounded-2xl border border-sky-500/40 bg-sky-500/10 px-5 py-3.5 text-sm">
+              <div class="font-semibold text-sky-300">Dinlenme Sayacı Aktif: ${state.fitness.restSecondsLeft} sn</div>
+              <button onclick="stopRestTimer()" class="rounded-lg bg-sky-500 px-3 py-1 text-xs font-semibold text-slate-950">Sıfırla</button>
+            </div>
+          ` : ""}
+          <div class="grid gap-6 lg:grid-cols-2">
+            <div class="space-y-3">
+              <h3 class="text-base font-semibold text-white">Antrenman Programları</h3>
+              ${state.fitness.workouts.map(w => `
+                <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+                  <div class="flex items-center justify-between">
+                    <span class="rounded-full bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-300">${w.category} • ${w.level}</span>
+                    <span class="text-xs text-slate-400">${w.muscle}</span>
+                  </div>
+                  <h4 class="mt-2 text-base font-bold text-white">${w.name}</h4>
+                  <div class="mt-1 text-xs text-slate-400">${w.sets} Set • ${w.reps} • Dinlenme: ${w.restSec} sn</div>
+                  <button onclick="logWorkout('${w.id}')" class="mt-3 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400">Tamamlandı Kaydet & Sayaç Başlat</button>
+                </div>
+              `).join("")}
+            </div>
+
+            <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+              <h3 class="text-base font-semibold text-white">Antrenman Geçmişi (${state.fitness.logs.length})</h3>
+              <div class="mt-3 space-y-2">
+                ${state.fitness.logs.length === 0
+                  ? `<div class="rounded-xl border border-slate-800 bg-[#090d16] p-4 text-xs text-slate-400">Henüz kayıtlı antrenman yok.</div>`
+                  : state.fitness.logs.map(l => `
+                    <div class="rounded-xl border border-slate-800 bg-[#090d16] px-4 py-3 text-xs">
+                      <div class="flex justify-between font-semibold text-white">
+                        <span>${l.name}</span>
+                        <span class="text-slate-400">${l.date}</span>
+                      </div>
+                      <div class="mt-1 text-slate-400">${l.category} • ${l.sets} Set • ${l.reps}</div>
+                    </div>
+                  `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.ui.activeTab === "wellness") {
+        bodyContent = `
+          <div class="grid gap-6 lg:grid-cols-2">
+            <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+              <h3 class="text-base font-semibold text-white">Sağlık & Vücut Ölçüleri</h3>
+              <form onsubmit="updateWellnessForm(event)" class="mt-4 grid gap-3 sm:grid-cols-2 text-xs">
+                <div>
+                  <label class="text-slate-300">Güncel Kilo (kg)</label>
+                  <input name="currentKg" type="number" step="0.1" value="${state.profile.weightKg}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+                </div>
+                <div>
+                  <label class="text-slate-300">Uyku (saat)</label>
+                  <input name="sleepHours" type="number" step="0.5" value="${state.wellness.sleepHours}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+                </div>
+                <div>
+                  <label class="text-slate-300">Günlük Adım</label>
+                  <input name="steps" type="number" value="${state.wellness.steps}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+                </div>
+                <div>
+                  <label class="text-slate-300">Ruh Hali</label>
+                  <select name="mood" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white">
+                    <option ${state.wellness.mood === "Odaklı" ? "selected" : ""}>Odaklı</option>
+                    <option ${state.wellness.mood === "Enerjik" ? "selected" : ""}>Enerjik</option>
+                    <option ${state.wellness.mood === "Yorgun" ? "selected" : ""}>Yorgun</option>
+                    <option ${state.wellness.mood === "Sakin" ? "selected" : ""}>Sakin</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-slate-300">Bel Çevresi (cm)</label>
+                  <input name="waistCm" type="number" value="${state.wellness.waistCm}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+                </div>
+                <div>
+                  <label class="text-slate-300">Göğüs Çevresi (cm)</label>
+                  <input name="chestCm" type="number" value="${state.wellness.chestCm}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+                </div>
+                <button type="submit" class="sm:col-span-2 rounded-xl bg-emerald-500 py-2.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400">Kaydet</button>
+              </form>
+            </div>
+
+            <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+              <h3 class="text-base font-semibold text-white">Kilo İlerleme Geçmişi</h3>
+              <div class="mt-4 space-y-2">
+                ${state.wellness.weightHistory.map(w => `
+                  <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-[#090d16] px-4 py-2.5 text-xs">
+                    <span class="text-slate-400">${w.date}</span>
+                    <span class="text-sm font-bold text-emerald-400">${w.kg} kg</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.ui.activeTab === "coach") {
+        bodyContent = `
+          <div class="grid gap-6 lg:grid-cols-2">
+            <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <h3 class="text-base font-semibold text-white">GYMBİLAL AI Kişisel Koç</h3>
+                  <span class="text-[11px] text-emerald-400">${state.aiCoach.provider}</span>
+                </div>
+                <div class="mt-3 max-h-72 overflow-y-auto scrollbar-thin space-y-2.5 pr-1">
+                  ${state.aiCoach.messages.map(msg => `
+                    <div class="rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${msg.role === "user" ? "bg-emerald-500/15 text-emerald-100 ml-6" : "bg-[#090d16] text-slate-300 border border-slate-800 mr-6"}">
+                      ${msg.text}
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+              <form onsubmit="sendCoachPrompt(event)" class="mt-3 flex gap-2">
+                <input name="coachInput" required placeholder="Örn: Bugün kaç kalori aldım? Antrenman öner." class="flex-1 rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-xs text-white outline-none focus:border-emerald-500" />
+                <button type="submit" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400">Sor</button>
+              </form>
+            </div>
+
+            <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+              <h3 class="text-base font-semibold text-white">Görevler, Seri & Rozetler (${state.quests.xp} XP • Seviye ${level})</h3>
+              <div class="mt-3 space-y-2">
+                ${state.quests.tasks.map(q => `
+                  <label class="flex items-center justify-between rounded-xl border border-slate-800 bg-[#090d16] px-4 py-3 text-xs cursor-pointer">
+                    <div class="flex items-center gap-3">
+                      <input type="checkbox" ${q.done ? "checked" : ""} onchange="toggleQuest('${q.id}')" class="h-4 w-4 accent-emerald-500" />
+                      <span class="text-white ${q.done ? "line-through text-slate-500" : ""}">${q.title}</span>
+                    </div>
+                    <span class="font-semibold text-amber-300">+${q.xp} XP</span>
+                  </label>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.ui.activeTab === "explore") {
+        bodyContent = `
+          <div class="grid gap-6 lg:grid-cols-2">
+            <div class="space-y-3">
+              <h3 class="text-base font-semibold text-white">Restoran Keşfi (Tahmini Besin Değerleri)</h3>
+              ${state.restaurants.map(res => `
+                <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium text-sky-400">${res.cuisine}</span>
+                    <span class="text-xs font-bold text-emerald-400">~${res.estCal} kcal • ~${res.estProtein}g P</span>
+                  </div>
+                  <h4 class="mt-1 text-base font-bold text-white">${res.name}</h4>
+                  <p class="mt-1 text-xs text-slate-400">${res.note}</p>
+                </div>
+              `).join("")}
+            </div>
+
+            <div class="rounded-2xl border border-slate-800 bg-[#111827] p-5 space-y-4">
+              <h3 class="text-base font-semibold text-white">Veri Yedekleme ve Geri Yükleme (JSON)</h3>
+              <p class="text-xs text-slate-400">Tüm profil, öğün, antrenman, alışveriş ve sağlık verilerini tek JSON dosyası olarak indirebilir veya geri yükleyebilirsin.</p>
+              <div class="flex flex-wrap gap-3">
+                <button onclick="exportJsonBackup()" class="rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400">Yedeği İndir (.json)</button>
+                <label class="cursor-pointer rounded-xl border border-slate-700 bg-[#090d16] px-4 py-2.5 text-xs font-medium text-slate-200 hover:bg-slate-800">
+                  Yedek Yükle (.json)
+                  <input type="file" accept="application/json" onchange="importJsonBackup(event)" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.ui.activeTab === "profile") {
+        const p = state.profile;
+        bodyContent = `
+          <div class="rounded-2xl border border-slate-800 bg-[#111827] p-6">
+            <h3 class="text-base font-semibold text-white">Profil, Hedefler, Mutfak Oranları & Bölge</h3>
+            <form onsubmit="saveProfileForm(event)" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 text-xs">
+              <div>
+                <label class="text-slate-300">Ülke</label>
+                <select name="country" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white">
+                  ${Object.entries(COUNTRIES).map(([code, c]) => `<option value="${code}" ${p.country === code ? "selected" : ""}>${c.name} (${c.currency})</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="text-slate-300">Şehir</label>
+                <input name="city" value="${p.city}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="text-slate-300">Yaş</label>
+                <input name="age" type="number" value="${p.age}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="text-slate-300">Boy (cm)</label>
+                <input name="heightCm" type="number" value="${p.heightCm}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="text-slate-300">Mevcut Kilo (kg)</label>
+                <input name="weightKg" type="number" step="0.1" value="${p.weightKg}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="text-slate-300">Hedef Kilo (kg)</label>
+                <input name="targetWeightKg" type="number" step="0.1" value="${p.targetWeightKg}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="text-slate-300">Aktivite Seviyesi</label>
+                <select name="activity" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white">
+                  <option ${p.activity === "Düşük" ? "selected" : ""}>Düşük</option>
+                  <option ${p.activity === "Orta Aktif" ? "selected" : ""}>Orta Aktif</option>
+                  <option ${p.activity === "Yüksek" ? "selected" : ""}>Yüksek</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-slate-300">Ana Hedef</label>
+                <input name="goal" value="${p.goal}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="text-slate-300">Alerji / Kısıtlama</label>
+                <input name="allergies" value="${p.allergies}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="text-slate-300">Türk Mutfağı (%)</label>
+                <input name="cTurk" type="number" value="${p.cuisineMix?.Türk ?? 50}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="text-slate-300">İtalyan Mutfağı (%)</label>
+                <input name="cItal" type="number" value="${p.cuisineMix?.İtalyan ?? 25}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="text-slate-300">Japon Mutfağı (%)</label>
+                <input name="cJapon" type="number" value="${p.cuisineMix?.Japon ?? 25}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="text-slate-300">Bütçe (${countryInfo.currency})</label>
+                <input name="budget" type="number" value="${p.budget}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="text-slate-300">Mutfak Ekipmanları</label>
+                <input name="kitchenGear" value="${p.kitchenGear}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="text-slate-300">Spor Ekipmanları</label>
+                <input name="gymGear" value="${p.gymGear}" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#090d16] px-3 py-2 text-sm text-white" />
+              </div>
+              <div class="sm:col-span-2 lg:col-span-3 pt-2">
+                <button type="submit" class="rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400">Değişiklikleri Kaydet</button>
+              </div>
+            </form>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="min-h-screen bg-[#090d16] text-slate-100 pb-16">
+          <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#111827]/90 backdrop-blur">
+            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+              <div class="flex items-center gap-3">
+                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 font-bold text-emerald-400">G</div>
+                <div>
+                  <div class="flex items-center gap-2 text-sm font-bold text-white">
+                    <span>GYMBİLAL</span>
+                    ${userPremium ? `<span class="rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-300">${userPremium.plan}</span>` : ""}
+                  </div>
+                  <div class="text-xs text-slate-400">${user.name} • ${user.email} • Sv.${level}</div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button onclick="state.ui.adminModalOpen=true; render();" class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20">
+                  Yönetici
+                </button>
+                <button onclick="logoutUser()" class="rounded-xl border border-slate-700 bg-[#090d16] px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800">
+                  Çıkış
+                </button>
+              </div>
+            </div>
+
+            <nav class="mx-auto flex max-w-6xl gap-1.5 overflow-x-auto scrollbar-thin px-4 pb-3">
+              ${tabs.map(t => `
+                <button onclick="state.ui.activeTab='${t.id}'; render();" class="whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-medium transition ${state.ui.activeTab === t.id ? "bg-emerald-500 text-slate-950 font-semibold" : "bg-[#090d16] text-slate-400 hover:text-white"}">
+                  ${t.label}
+                </button>
+              `).join("")}
+            </nav>
+          </header>
+
+          <main class="mx-auto max-w-6xl px-4 pt-6">
+            ${bodyContent}
+          </main>
+
+          ${renderAdminModal()}
+        </div>
+      `;
+    }
+
+    function render() {
+      const user = getCurrentUser();
+      document.getElementById("app").innerHTML = user ? renderDashboard(user) : renderAuthScreen();
+    }
+
+    render();
+  </script>
+</body>
+</html>
